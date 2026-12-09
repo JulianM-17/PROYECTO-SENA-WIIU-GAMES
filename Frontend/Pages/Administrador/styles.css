@@ -82,6 +82,85 @@ body {
   overflow-y: auto;
 }
 
+.campo-lineas-venta,
+.campo-total-venta {
+  grid-column: 1 / -1;
+}
+
+.venta-cliente-sugerencias {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #263756;
+  border-radius: 8px;
+  background-color: #080f1e;
+}
+
+.venta-cliente-sugerencias[hidden] {
+  display: none;
+}
+
+.venta-cliente-opcion {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid #16223d;
+  background: transparent;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.venta-cliente-opcion:last-child {
+  border-bottom: 0;
+}
+
+.venta-cliente-opcion:hover,
+.venta-cliente-opcion:focus-visible {
+  background-color: #16223d;
+  outline: none;
+}
+
+.venta-cliente-opcion small,
+.venta-cliente-sin-resultados {
+  color: #8a9bb5;
+  font-size: 11px;
+}
+
+.venta-cliente-sin-resultados {
+  padding: 10px 12px;
+}
+
+.lista-lineas-venta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fila-linea-venta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.fila-linea-venta .campo-grupo {
+  min-width: 0;
+}
+
+.boton-quitar-linea-venta {
+  min-height: 44px;
+}
+
+.campo-total-venta strong {
+  font-size: 1.15rem;
+  color: var(--color-primario, #f3c623);
+}
+
 .navegacion.abierto {
   display: flex;
   flex: 1 1 auto;
