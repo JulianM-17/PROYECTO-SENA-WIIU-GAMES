@@ -272,6 +272,50 @@ html[data-theme="dark"]:not(.a11y-mode-high-contrast) #terminos-panel .termino-i
 .info-card p {
   font-size: 13px; color: #334155; line-height: 1.6; margin: 0;
 }
+
+.whatsapp-contactanos {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #128c7e;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.whatsapp-contactanos:hover {
+  text-decoration: underline;
+}
+
+.whatsapp-contactanos:focus-visible {
+  outline: 3px solid #128c7e;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.whatsapp-icono {
+  display: block;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  flex: 0 0 40px;
+  border-radius: 50%;
+  background: #25d366;
+}
+
+.whatsapp-icono path:first-child {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.whatsapp-icono path:last-child {
+  fill: #ffffff;
+}
+
 .badge-correo {
   background-color: #2b5797;
   color: white; padding: 4px 8px; border-radius: 4px;
@@ -371,6 +415,11 @@ body.a11y-mode-dark-mode #contacto-panel .correo-contactanos:hover {
   color: #f5c842;
 }
 
+html[data-theme="dark"]:not(.a11y-mode-high-contrast) #contacto-panel .whatsapp-contactanos,
+body.a11y-mode-dark-mode #contacto-panel .whatsapp-contactanos {
+  color: #25d366;
+}
+
 html[data-theme="dark"]:not(.a11y-mode-high-contrast) #contacto-panel .btn-enviar,
 body.a11y-mode-dark-mode #contacto-panel .btn-enviar {
   background-color: #f5c842;
@@ -464,6 +513,14 @@ body.a11y-mode-high-contrast #contacto-panel .input-group textarea::placeholder 
 
 body.a11y-mode-high-contrast #contacto-panel .correo-contactanos {
   color: #ffff00 !important;
+}
+
+body.a11y-mode-high-contrast #contacto-panel .whatsapp-contactanos {
+  color: #ffff00 !important;
+}
+
+body.a11y-mode-high-contrast #contacto-panel .whatsapp-contactanos:focus-visible {
+  outline-color: #ffff00;
 }
 
 body.a11y-mode-high-contrast #contacto-panel .btn-enviar {

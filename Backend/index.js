@@ -2315,6 +2315,253 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
   }
 });
 
+app.post("/api/admin/ventas", requireAdmin, async (req, res) => {
+  const clientId = Number(req.body?.clientId);
+  const branchId = Number(req.body?.branchId);
+  const paymentMethod = String(req.body?.paymentMethod || "").toUpperCase();
+  const saleType = String(req.body?.saleType || "SUCURSAL").toUpperCase();
+  const city = String(req.body?.city || "").trim();
+  const address = String(req.body?.address || "").trim();
+  const notes = String(req.body?.notes || "").trim();
+  const requestedItems = Array.isArray(req.body?.items) ? req.body.items : [];
+  const items = new Map();
+
+  if (!Number.isSafeInteger(clientId) || clientId <= 0) {
+    return res.status(400).json({ ok: false, message: "Selecciona un cliente válido." });
+  }
+  if (!Number.isSafeInteger(branchId) || branchId <= 0) {
+    return res.status(400).json({ ok: false, message: "Selecciona una sucursal válida." });
+  }
+  if (!["EFECTIVO", "TARJETA", "TRANSFERENCIA"].includes(paymentMethod)) {
+    return res.status(400).json({ ok: false, message: "Selecciona un método de pago válido." });
+  }
+  if (!["SUCURSAL", "DOMICILIO"].includes(saleType)) {
+    return res.status(400).json({ ok: false, message: "Selecciona un tipo de venta válido." });
+  }
+  if (
+    notes.length > 300 ||
+    (saleType === "DOMICILIO" &&
+      (!city || city.length > 100 || !address || address.length > 180))
+  ) {
+    return res.status(400).json({
+      ok: false,
+      message: "Verifica la ciudad, dirección y notas de la venta.",
+    });
+  }
+  if (!requestedItems.length || requestedItems.length > 50) {
+    return res.status(400).json({
+      ok: false,
+      message: "La venta debe incluir entre 1 y 50 productos.",
+    });
+  }
+  for (const item of requestedItems) {
+    const productId = Number(item?.productId);
+    const quantity = Number(item?.quantity);
+    if (
+      !Number.isSafeInteger(productId) ||
+      productId <= 0 ||
+      !Number.isSafeInteger(quantity) ||
+      quantity <= 0 ||
+      quantity > 2147483647
+    ) {
+      return res.status(400).json({
+        ok: false,
+        message: "Hay un producto o cantidad inválida en la venta.",
+      });
+    }
+    items.set(productId, (items.get(productId) || 0) + quantity);
+  }
+  if ([...items.values()].some((quantity) => quantity > 2147483647)) {
+    return res.status(400).json({
+      ok: false,
+      message: "La cantidad total de un producto supera el límite permitido.",
+    });
+  }
+
+  let connection;
+  try {
+    await ensureWarrantyRequestSchema();
+    await ensureWarrantyDetailIndexes();
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+
+    const [branchRows] = await connection.query(
+      `SELECT id_sucursal
+       FROM sucursal
+       WHERE id_sucursal = ? AND estado = 'ACTIVO'
+       LIMIT 1
+       FOR UPDATE`,
+      [branchId],
+    );
+    if (!branchRows.length) {
+      await connection.rollback();
+      return res.status(404).json({ ok: false, message: "La sucursal no está activa." });
+    }
+
+    const [clientRows] = await connection.query(
+      `SELECT u.id_usuario, u.telefono
+       FROM usuario u
+       INNER JOIN rol r ON r.id_rol = u.id_rol
+       WHERE u.id_usuario = ? AND u.estado = 'ACTIVO' AND r.nombre_rol = 'Cliente'
+       LIMIT 1
+       FOR UPDATE`,
+      [clientId],
+    );
+    if (!clientRows.length) {
+      await connection.rollback();
+      return res.status(404).json({ ok: false, message: "El cliente no está activo." });
+    }
+
+    const saleLines = [];
+    for (const [productId, quantity] of [...items].sort(
+      ([leftId], [rightId]) => leftId - rightId,
+    )) {
+      const [productRows] = await connection.query(
+        `SELECT nombre, precio
+         FROM producto
+         WHERE id_producto = ? AND estado = 'ACTIVO'
+         LIMIT 1
+         FOR UPDATE`,
+        [productId],
+      );
+      if (!productRows.length) {
+        await connection.rollback();
+        return res.status(404).json({
+          ok: false,
+          message: "Uno de los productos no está activo.",
+        });
+      }
+      const [inventoryRows] = await connection.query(
+        `SELECT i.id_sucursal AS branchId, i.stock
+         FROM inventario i
+         INNER JOIN sucursal s
+           ON s.id_sucursal = i.id_sucursal AND s.estado = 'ACTIVO'
+         WHERE i.id_producto = ? AND i.estado = 'ACTIVO'
+         ORDER BY i.id_sucursal
+         FOR UPDATE`,
+        [productId],
+      );
+      const availableStock = inventoryRows.reduce(
+        (total, inventory) => total + Number(inventory.stock),
+        0,
+      );
+      if (availableStock < quantity) {
+        await connection.rollback();
+        return res.status(409).json({
+          ok: false,
+          message: `Stock insuficiente para ${productRows[0].nombre}.`,
+        });
+      }
+
+      const unitPrice = Number(productRows[0].precio);
+      const subtotal = Number((unitPrice * quantity).toFixed(2));
+      if (!Number.isFinite(subtotal) || subtotal > 99999999.999999) {
+        await connection.rollback();
+        return res.status(400).json({
+          ok: false,
+          message: `El subtotal de ${productRows[0].nombre} supera el límite permitido.`,
+        });
+      }
+      saleLines.push({
+        productId,
+        quantity,
+        unitPrice,
+        subtotal,
+        inventoryRows: [...inventoryRows].sort((left, right) => {
+          const leftIsBranch = Number(left.branchId) === branchId;
+          const rightIsBranch = Number(right.branchId) === branchId;
+          return Number(rightIsBranch) - Number(leftIsBranch) ||
+            Number(left.branchId) - Number(right.branchId);
+        }),
+      });
+    }
+
+    const total = Number(
+      saleLines.reduce((sum, line) => sum + line.subtotal, 0).toFixed(2),
+    );
+    if (!Number.isFinite(total) || total > 99999999.999999) {
+      await connection.rollback();
+      return res.status(400).json({
+        ok: false,
+        message: "El total de la venta supera el límite permitido.",
+      });
+    }
+
+    const [saleResult] = await connection.query(
+      `INSERT INTO venta
+         (id_usuario, id_empleado, id_sucursal, metodo_pago, telefono,
+          tipo_venta, ciudad, direccion_entrega, notas, estado)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAGADA')`,
+      [
+        clientId,
+        req.userId,
+        branchId,
+        paymentMethod,
+        clientRows[0].telefono,
+        saleType,
+        saleType === "DOMICILIO" ? city : null,
+        saleType === "DOMICILIO" ? address : null,
+        notes || "Venta manual desde panel de administración",
+      ],
+    );
+
+    for (const line of saleLines) {
+      await insertSaleUnitsWithWarranties(
+        connection,
+        saleResult.insertId,
+        line,
+        "Venta manual desde panel de administración",
+      );
+      let remainingQuantity = line.quantity;
+      for (const inventory of line.inventoryRows) {
+        if (remainingQuantity === 0) break;
+        const quantityToDeduct = Math.min(
+          Number(inventory.stock),
+          remainingQuantity,
+        );
+        if (quantityToDeduct <= 0) continue;
+
+        const [inventoryResult] = await connection.query(
+          `UPDATE inventario
+           SET stock = stock - ?
+           WHERE id_producto = ? AND id_sucursal = ?
+             AND estado = 'ACTIVO' AND stock >= ?`,
+          [quantityToDeduct, line.productId, inventory.branchId, quantityToDeduct],
+        );
+        if (!inventoryResult.affectedRows) {
+          throw new Error("No se pudo descontar el stock del producto.");
+        }
+        remainingQuantity -= quantityToDeduct;
+      }
+      if (remainingQuantity > 0) {
+        throw new Error("El stock cambió durante el registro de la venta.");
+      }
+    }
+
+    await connection.commit();
+    return res.status(201).json({
+      ok: true,
+      message: "Venta registrada correctamente.",
+      sale: { id: saleResult.insertId, total },
+    });
+  } catch (error) {
+    if (connection) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error("Error revirtiendo nueva venta:", rollbackError.message);
+      }
+    }
+    console.error("Error al registrar venta desde administración:", error.message);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudo registrar la venta.",
+    });
+  } finally {
+    connection?.release();
+  }
+});
+
 app.get("/api/admin/ventas/:id", requireAdmin, async (req, res) => {
   const saleId = Number(req.params.id);
   if (!Number.isSafeInteger(saleId) || saleId <= 0) {
@@ -4718,53 +4965,99 @@ app.put("/api/admin/usuarios/:id", requireAdmin, async (req, res) => {
   }
 
   try {
-    const [userRows] = await pool.query(
-      "SELECT id_rol FROM usuario WHERE id_usuario = ?",
-      [userId],
-    );
-    if (!userRows.length) {
-      return res.status(404).json({ ok: false, message: "El usuario no existe." });
-    }
-    if (userId === req.userId && Number(userRows[0].id_rol) !== roleId) {
-      return res.status(409).json({
-        ok: false,
-        message: "No puedes cambiar el rol de tu propia cuenta.",
-      });
-    }
+    const connection = await pool.getConnection();
+    let transactionStarted = false;
+    try {
+      await connection.beginTransaction();
+      transactionStarted = true;
 
-    const [roleRows] = await pool.query(
-      "SELECT id_rol FROM rol WHERE id_rol = ? AND estado = 'ACTIVO'",
-      [roleId],
-    );
-    if (!roleRows.length) {
-      return res.status(400).json({
-        ok: false,
-        message: "El rol seleccionado no está disponible.",
-        errors: { roleId: "El rol seleccionado ya no está disponible." },
-      });
-    }
+      const [adminRoleRows] = await connection.query(
+        "SELECT id_rol FROM rol WHERE nombre_rol = 'Administrador' FOR UPDATE",
+      );
+      const adminRoleId = Number(adminRoleRows[0]?.id_rol);
+      const [userRows] = await connection.query(
+        "SELECT id_rol, estado FROM usuario WHERE id_usuario = ? FOR UPDATE",
+        [userId],
+      );
+      if (!userRows.length) {
+        await connection.rollback();
+        transactionStarted = false;
+        return res.status(404).json({ ok: false, message: "El usuario no existe." });
+      }
+      const currentRoleId = Number(userRows[0].id_rol);
+      const changingRole = currentRoleId !== roleId;
+      if (userId === req.userId && changingRole) {
+        await connection.rollback();
+        transactionStarted = false;
+        return res.status(409).json({
+          ok: false,
+          message: "No puedes cambiar el rol de tu propia cuenta.",
+        });
+      }
 
-    await pool.query(
-      `UPDATE usuario
-       SET nombre = ?, apellido = ?, telefono = ?, correo = ?,
-           departamento = ?, ciudad = ?, direccion = ?, id_rol = ?
-       WHERE id_usuario = ?`,
-      [
-        firstName,
-        lastName,
-        phone,
-        email,
-        department,
-        city || null,
-        address || null,
-        roleId,
-        userId,
-      ],
-    );
-    if (Number(userRows[0].id_rol) !== roleId) {
-      invalidarSesionesUsuario(userId);
+      const [roleRows] = await connection.query(
+        "SELECT id_rol FROM rol WHERE id_rol = ? AND estado = 'ACTIVO'",
+        [roleId],
+      );
+      if (!roleRows.length) {
+        await connection.rollback();
+        transactionStarted = false;
+        return res.status(400).json({
+          ok: false,
+          message: "El rol seleccionado no está disponible.",
+          errors: { roleId: "El rol seleccionado ya no está disponible." },
+        });
+      }
+
+      if (
+        changingRole &&
+        currentRoleId === adminRoleId &&
+        userRows[0].estado === "ACTIVO"
+      ) {
+        const [adminCountRows] = await connection.query(
+          "SELECT COUNT(*) AS total FROM usuario WHERE id_rol = ? AND estado = 'ACTIVO'",
+          [adminRoleId],
+        );
+        if (Number(adminCountRows[0]?.total) <= 1) {
+          await connection.rollback();
+          transactionStarted = false;
+          return res.status(409).json({
+            ok: false,
+            message: "No puedes cambiar el rol del único administrador activo.",
+          });
+        }
+      }
+
+      await connection.query(
+        `UPDATE usuario
+         SET nombre = ?, apellido = ?, telefono = ?, correo = ?,
+             departamento = ?, ciudad = ?, direccion = ?, id_rol = ?
+         WHERE id_usuario = ?`,
+        [
+          firstName,
+          lastName,
+          phone,
+          email,
+          department,
+          city || null,
+          address || null,
+          roleId,
+          userId,
+        ],
+      );
+      await connection.commit();
+      transactionStarted = false;
+      if (changingRole) {
+        invalidarSesionesUsuario(userId);
+      }
+      return res.json({ ok: true, message: "Datos del usuario actualizados correctamente." });
+    } finally {
+      try {
+        if (transactionStarted) await connection.rollback();
+      } finally {
+        connection.release();
+      }
     }
-    return res.json({ ok: true, message: "Datos del usuario actualizados correctamente." });
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({
@@ -4792,24 +5085,65 @@ app.patch("/api/admin/usuarios/:id/estado", requireAdmin, async (req, res) => {
   }
 
   try {
-    const [userRows] = await pool.query(
-      "SELECT id_usuario FROM usuario WHERE id_usuario = ?",
-      [userId],
-    );
-    if (!userRows.length) {
-      return res.status(404).json({ ok: false, message: "El usuario no existe." });
+    const connection = await pool.getConnection();
+    let transactionStarted = false;
+    try {
+      await connection.beginTransaction();
+      transactionStarted = true;
+
+      const [adminRoleRows] = await connection.query(
+        "SELECT id_rol FROM rol WHERE nombre_rol = 'Administrador' FOR UPDATE",
+      );
+      const adminRoleId = Number(adminRoleRows[0]?.id_rol);
+      const [userRows] = await connection.query(
+        "SELECT id_rol, estado FROM usuario WHERE id_usuario = ? FOR UPDATE",
+        [userId],
+      );
+      if (!userRows.length) {
+        await connection.rollback();
+        transactionStarted = false;
+        return res.status(404).json({ ok: false, message: "El usuario no existe." });
+      }
+
+      if (
+        status === "INACTIVO" &&
+        Number(userRows[0].id_rol) === adminRoleId &&
+        userRows[0].estado === "ACTIVO"
+      ) {
+        const [adminCountRows] = await connection.query(
+          "SELECT COUNT(*) AS total FROM usuario WHERE id_rol = ? AND estado = 'ACTIVO'",
+          [adminRoleId],
+        );
+        if (Number(adminCountRows[0]?.total) <= 1) {
+          await connection.rollback();
+          transactionStarted = false;
+          return res.status(409).json({
+            ok: false,
+            message: "No puedes suspender al único administrador activo.",
+          });
+        }
+      }
+
+      await connection.query(
+        "UPDATE usuario SET estado = ? WHERE id_usuario = ?",
+        [status, userId],
+      );
+      await connection.commit();
+      transactionStarted = false;
+      if (status === "INACTIVO") {
+        invalidarSesionesUsuario(userId);
+      }
+      return res.json({
+        ok: true,
+        message: status === "INACTIVO" ? "Usuario suspendido correctamente." : "Usuario reactivado correctamente.",
+      });
+    } finally {
+      try {
+        if (transactionStarted) await connection.rollback();
+      } finally {
+        connection.release();
+      }
     }
-    await pool.query(
-      "UPDATE usuario SET estado = ? WHERE id_usuario = ?",
-      [status, userId],
-    );
-    if (status === "INACTIVO") {
-      invalidarSesionesUsuario(userId);
-    }
-    return res.json({
-      ok: true,
-      message: status === "INACTIVO" ? "Usuario suspendido correctamente." : "Usuario reactivado correctamente.",
-    });
   } catch (error) {
     console.error("Error al cambiar el estado del usuario:", error.message);
     return res.status(500).json({ ok: false, message: "No se pudo cambiar el estado del usuario." });
