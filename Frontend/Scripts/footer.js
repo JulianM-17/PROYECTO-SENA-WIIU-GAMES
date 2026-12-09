@@ -76,13 +76,13 @@
         <h3>Portátiles</h3>
         <div class="grupos-portatiles-footer" id="grupos-portatiles-footer">
           <section class="grupo-portatil-footer" data-tipo-portatil="diario">
-            <h4>Portátiles para todos los días</h4>
+            <h4><a href="${catalogPage("?categoria=Portatiles")}">Portátiles para todos los días</a></h4>
             <ul>
               <li><a href="${catalogPage("?categoria=Portatiles")}">Portátil Lenovo IdeaPad 3</a></li>
             </ul>
           </section>
           <section class="grupo-portatil-footer" data-tipo-portatil="gaming">
-            <h4>Portátiles gaming</h4>
+            <h4><a href="${catalogPage("?categoria=Portatiles")}">Portátiles gaming</a></h4>
             <ul>
               <li><a href="${catalogPage("?categoria=Portatiles")}">Portátil Gamer ASUS ROG Strix G16</a></li>
             </ul>

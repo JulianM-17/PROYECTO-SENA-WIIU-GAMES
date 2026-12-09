@@ -2094,6 +2094,60 @@ body {
   }
 }
 
+/* Alto contraste: formulario de nuevo pedido y confirmación de registro. */
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos {
+  background: #101010 !important;
+  border: 2px solid #ffff00 !important;
+  color: #ffffff !important;
+}
+
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .cabecera-modal,
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .pie-modal {
+  border-color: #ffff00 !important;
+  background: #101010 !important;
+}
+
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .cabecera-modal h3,
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .campo-grupo label,
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .nota-obligatorios,
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .indicador-obligatorio {
+  color: #ffff00 !important;
+}
+
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .campo-grupo input,
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .campo-grupo select {
+  background: #000000 !important;
+  border: 2px solid #ffff00 !important;
+  color: #ffffff !important;
+}
+
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .campo-grupo input::placeholder {
+  color: #cbd5e1 !important;
+}
+
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .btn-cerrar-modal {
+  color: #ffff00 !important;
+}
+
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .campo-grupo input.campo-invalido,
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .campo-grupo select.campo-invalido,
+body.a11y-mode-high-contrast .caja-modal.modal-pedidos .mensaje-error-campo {
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+  background: #000000 !important;
+}
+
+body.a11y-mode-high-contrast .toast-success {
+  background: #000000 !important;
+  border: 2px solid #ffff00 !important;
+  color: #ffffff !important;
+}
+
+body.a11y-mode-high-contrast .toast-success .toast-mensaje,
+body.a11y-mode-high-contrast .toast-success .toast-icono {
+  color: #ffff00 !important;
+}
+
 /* Tema claro del panel: solo colores, sin cambiar dimensiones ni posiciones. */
 html[data-theme="light"] body,
 body[data-theme="light"] {

@@ -687,6 +687,7 @@ function abrirModal(tipo, productoId) {
   var cajaModal = modal.querySelector('.caja-modal');
   cajaModal.classList.toggle('modal-inventario', tipo === 'inventario');
   cajaModal.classList.toggle('modal-dos-columnas', tipo !== 'inventario');
+  cajaModal.classList.toggle('modal-pedidos', tipo === 'pedidos');
 
   limpiarErroresModal();
   modal.classList.add('activo');
