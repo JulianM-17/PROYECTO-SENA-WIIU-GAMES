@@ -641,9 +641,13 @@ var descuentosDisponibles = [];
 var descuentoEdicion = null;
 var tecnicosDisponibles = [];
 var productosDisponibles = [];
+var sucursalesDisponibles = [];
+var sucursalSeleccionadaAdmin = null;
 var productoInventarioEdicion = null;
 var detallesOrdenServicio = new Map();
 var detalleOrdenAbiertaAdmin = null;
+var ventaGuardando = false;
+var contadorLineasVenta = 0;
 
 function abrirModal(tipo, productoId) {
   tipoModalActual = tipo;
@@ -692,7 +696,83 @@ function abrirModal(tipo, productoId) {
   limpiarErroresModal();
   modal.classList.add('activo');
 
-  if (tipo === 'mantenimientos') {
+  if (tipo === 'ventas') {
+    titulo.textContent = 'Registrar nueva venta';
+    var opcionesSucursalesVenta = sucursalesDisponibles.map(function(sucursal) {
+      var selected = String(sucursal.id) === String(sucursalSeleccionadaAdmin)
+        ? ' selected'
+        : '';
+      return '<option value="' + escaparHtmlAdmin(sucursal.id) + '"' + selected + '>' +
+        escaparHtmlAdmin(sucursal.name) + '</option>';
+    }).join('');
+    campos.innerHTML = `
+      <div class="campo-grupo venta-cliente-buscador">
+        <label for="ventaClienteBuscar">Cliente:</label>
+        <input
+          type="search"
+          id="ventaClienteBuscar"
+          required
+          autocomplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-controls="ventaClienteSugerencias"
+          placeholder="Escribe el nombre, correo o teléfono"
+          oninput="mostrarSugerenciasClientesVentaAdmin()"
+        >
+        <input type="hidden" id="ventaCliente">
+        <div id="ventaClienteSugerencias" class="venta-cliente-sugerencias" role="listbox" hidden></div>
+      </div>
+      <div class="campo-grupo">
+        <label for="ventaSucursal">Sucursal:</label>
+        <select id="ventaSucursal" required>
+          <option value="">Selecciona una sucursal</option>${opcionesSucursalesVenta}
+        </select>
+      </div>
+      <div class="campo-grupo">
+        <label for="ventaMetodoPago">Método de pago:</label>
+        <select id="ventaMetodoPago" required>
+          <option value="">Selecciona un método</option>
+          <option value="EFECTIVO">Efectivo</option>
+          <option value="TARJETA">Tarjeta</option>
+          <option value="TRANSFERENCIA">Transferencia</option>
+        </select>
+      </div>
+      <div class="campo-grupo">
+        <label for="ventaTipo">Tipo de venta:</label>
+        <select id="ventaTipo" required onchange="actualizarCamposEntregaVentaAdmin()">
+          <option value="SUCURSAL">Venta en sucursal</option>
+          <option value="DOMICILIO">Domicilio</option>
+        </select>
+      </div>
+      <div class="campo-grupo campo-lineas-venta">
+        <label>Productos:</label>
+        <div id="listaLineasVenta" class="lista-lineas-venta"></div>
+        <button type="button" class="btn-texto" onclick="agregarLineaVentaAdmin()">+ Agregar producto</button>
+      </div>
+      <div class="campo-grupo campo-venta-entrega" id="grupoCiudadVenta" hidden>
+        <label for="ventaCiudad">Ciudad de entrega:</label>
+        <input type="text" id="ventaCiudad" maxlength="100">
+      </div>
+      <div class="campo-grupo campo-venta-entrega" id="grupoDireccionVenta" hidden>
+        <label for="ventaDireccion">Dirección de entrega:</label>
+        <input type="text" id="ventaDireccion" maxlength="180">
+      </div>
+      <div class="campo-grupo">
+        <label for="ventaNotas">Notas (opcional):</label>
+        <textarea id="ventaNotas" maxlength="300" rows="2"></textarea>
+      </div>
+      <div class="campo-grupo campo-total-venta">
+        <span>Total de la venta</span>
+        <strong id="totalVentaAdmin">$ 0</strong>
+      </div>
+    `;
+    contadorLineasVenta = 0;
+    agregarLineaVentaAdmin();
+    actualizarCamposEntregaVentaAdmin();
+    configurarBusquedaClientesVentaAdmin();
+  } else if (tipo === 'mantenimientos') {
     titulo.textContent = "Nuevo Servicio de Mantenimiento";
     var optsClientes = clientesDisponibles.map(function(c) {
       return '<option value="' + escaparHtmlAdmin(c.id) + '">' + escaparHtmlAdmin(c.name) + '</option>';
@@ -957,6 +1037,14 @@ function abrirModal(tipo, productoId) {
     `;
   } else if (tipo === 'clientes') {
     var nombreCompleto = usuarioEdicion ? usuarioEdicion.name : '';
+    var administradoresActivos = usuariosDisponibles.filter(function(usuario) {
+      return String(usuario.role || '').trim().toLocaleLowerCase() === 'administrador' &&
+        String(usuario.status || '').trim().toLocaleUpperCase() === 'ACTIVO';
+    }).length;
+    var bloquearCambioRol = usuarioEdicion &&
+      String(usuarioEdicion.role || '').trim().toLocaleLowerCase() === 'administrador' &&
+      String(usuarioEdicion.status || '').trim().toLocaleUpperCase() === 'ACTIVO' &&
+      administradoresActivos <= 1;
     var rolesUnicos = [];
     var indicesRolesPorNombre = new Map();
     rolesDisponibles.forEach(function(rol) {
@@ -1013,7 +1101,8 @@ function abrirModal(tipo, productoId) {
         </div>
         <div class="campo-grupo">
           <label for="campo_rol">Rol:</label>
-          <select id="campo_rol" required>${opcionesRoles}</select>
+          <select id="campo_rol" required${bloquearCambioRol ? ' disabled' : ''}>${opcionesRoles}</select>
+          ${bloquearCambioRol ? '<small>No puedes cambiar el rol porque esta es la única cuenta de administrador activa.</small>' : ''}
         </div>
       `;
     } else {
@@ -1504,6 +1593,200 @@ function cerrarModal() {
   productoInventarioEdicion = null;
   usuarioEdicion = null;
   descuentoEdicion = null;
+}
+
+function agregarLineaVentaAdmin() {
+  var lista = document.getElementById('listaLineasVenta');
+  if (!lista || tipoModalActual !== 'ventas') return;
+  if (lista.children.length >= 50) {
+    mostrarToast('error', 'Una venta puede incluir hasta 50 productos.');
+    return;
+  }
+
+  contadorLineasVenta += 1;
+  var opciones = productosDisponibles
+    .filter(function(producto) { return producto.status === 'ACTIVO'; })
+    .map(function(producto) {
+      return '<option value="' + escaparHtmlAdmin(producto.id) + '">' +
+        escaparHtmlAdmin(producto.name) + ' — $ ' +
+        Number(producto.price).toLocaleString('es-CO') + '</option>';
+    }).join('');
+  var fila = document.createElement('div');
+  fila.className = 'fila-linea-venta';
+  fila.innerHTML = `
+    <div class="campo-grupo">
+      <label for="ventaProducto${contadorLineasVenta}">Producto:</label>
+      <select id="ventaProducto${contadorLineasVenta}" class="venta-producto" required onchange="actualizarTotalVentaAdmin()">
+        <option value="">Selecciona un producto</option>${opciones}
+      </select>
+    </div>
+    <div class="campo-grupo">
+      <label for="ventaCantidad${contadorLineasVenta}">Cantidad:</label>
+      <input id="ventaCantidad${contadorLineasVenta}" class="venta-cantidad" type="number" min="1" max="2147483647" step="1" value="1" required oninput="actualizarTotalVentaAdmin()">
+    </div>
+    <button type="button" class="btn-cancelar boton-quitar-linea-venta" aria-label="Quitar producto" onclick="quitarLineaVentaAdmin(this)">Quitar</button>
+  `;
+  lista.appendChild(fila);
+  actualizarTotalVentaAdmin();
+}
+
+function quitarLineaVentaAdmin(boton) {
+  boton.closest('.fila-linea-venta')?.remove();
+  actualizarTotalVentaAdmin();
+}
+
+function actualizarTotalVentaAdmin() {
+  var total = 0;
+  document.querySelectorAll('#listaLineasVenta .fila-linea-venta').forEach(function(fila) {
+    var productId = Number(fila.querySelector('.venta-producto')?.value);
+    var quantity = Number(fila.querySelector('.venta-cantidad')?.value);
+    var producto = productosDisponibles.find(function(item) {
+      return Number(item.id) === productId;
+    });
+    if (producto && Number.isSafeInteger(quantity) && quantity > 0) {
+      total += Number(producto.price) * quantity;
+    }
+  });
+  var totalElement = document.getElementById('totalVentaAdmin');
+  if (totalElement) totalElement.textContent = '$ ' + total.toLocaleString('es-CO');
+}
+
+function actualizarCamposEntregaVentaAdmin() {
+  var esDomicilio = document.getElementById('ventaTipo')?.value === 'DOMICILIO';
+  var ciudad = document.getElementById('ventaCiudad');
+  var direccion = document.getElementById('ventaDireccion');
+  var grupoCiudad = document.getElementById('grupoCiudadVenta');
+  var grupoDireccion = document.getElementById('grupoDireccionVenta');
+  if (grupoCiudad) grupoCiudad.hidden = !esDomicilio;
+  if (grupoDireccion) grupoDireccion.hidden = !esDomicilio;
+  if (ciudad) ciudad.required = esDomicilio;
+  if (direccion) direccion.required = esDomicilio;
+}
+
+function configurarBusquedaClientesVentaAdmin() {
+  var input = document.getElementById('ventaClienteBuscar');
+  var sugerencias = document.getElementById('ventaClienteSugerencias');
+  if (!input || !sugerencias) return;
+
+  input.addEventListener('keydown', function(evento) {
+    if (evento.key === 'ArrowDown') {
+      var primeraSugerencia = sugerencias.querySelector('button[data-client-id]');
+      if (primeraSugerencia) {
+        evento.preventDefault();
+        primeraSugerencia.focus();
+      }
+    } else if (evento.key === 'Enter' && !sugerencias.hidden) {
+      var primeraCoincidencia = sugerencias.querySelector('button[data-client-id]');
+      if (primeraCoincidencia) {
+        evento.preventDefault();
+        seleccionarClienteVentaAdmin(primeraCoincidencia.dataset.clientId);
+      }
+    } else if (evento.key === 'Escape') {
+      ocultarSugerenciasClientesVentaAdmin();
+    }
+  });
+
+  input.addEventListener('blur', function() {
+    window.setTimeout(function() {
+      if (!sugerencias.contains(document.activeElement)) {
+        ocultarSugerenciasClientesVentaAdmin();
+      }
+    }, 120);
+  });
+
+  sugerencias.addEventListener('click', function(evento) {
+    var opcion = evento.target.closest('button[data-client-id]');
+    if (opcion) seleccionarClienteVentaAdmin(opcion.dataset.clientId);
+  });
+
+  sugerencias.addEventListener('keydown', function(evento) {
+    if (evento.key === 'Escape') {
+      evento.preventDefault();
+      ocultarSugerenciasClientesVentaAdmin();
+      input.focus();
+      return;
+    }
+    if (evento.key !== 'ArrowDown' && evento.key !== 'ArrowUp') return;
+
+    var opciones = Array.from(sugerencias.querySelectorAll('button[data-client-id]'));
+    var indiceActual = opciones.indexOf(document.activeElement);
+    var siguienteIndice = evento.key === 'ArrowDown'
+      ? Math.min(indiceActual + 1, opciones.length - 1)
+      : Math.max(indiceActual - 1, 0);
+    if (opciones[siguienteIndice]) {
+      evento.preventDefault();
+      opciones[siguienteIndice].focus();
+    }
+  });
+}
+
+function mostrarSugerenciasClientesVentaAdmin() {
+  var input = document.getElementById('ventaClienteBuscar');
+  var clienteSeleccionado = document.getElementById('ventaCliente');
+  var sugerencias = document.getElementById('ventaClienteSugerencias');
+  if (!input || !clienteSeleccionado || !sugerencias) return;
+
+  clienteSeleccionado.value = '';
+  var termino = normalizarBusquedaClienteVenta(input.value.trim());
+  if (!termino) {
+    sugerencias.replaceChildren();
+    sugerencias.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  var clientesCoincidentes = clientesDisponibles.filter(function(cliente) {
+    return [cliente.name, cliente.email, cliente.phone].some(function(valor) {
+      return normalizarBusquedaClienteVenta(valor).includes(termino);
+    });
+  });
+
+  if (!clientesCoincidentes.length) {
+    sugerencias.innerHTML = '<div class="venta-cliente-sin-resultados">No se encontraron clientes.</div>';
+  } else {
+    sugerencias.innerHTML = clientesCoincidentes.map(function(cliente) {
+      return '<button type="button" role="option" class="venta-cliente-opcion" data-client-id="' +
+        escaparHtmlAdmin(cliente.id) + '">' +
+        '<strong>' + escaparHtmlAdmin(cliente.name) + '</strong>' +
+        (cliente.email ? '<small>' + escaparHtmlAdmin(cliente.email) + '</small>' : '') +
+        '</button>';
+    }).join('');
+  }
+  sugerencias.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+}
+
+function normalizarBusquedaClienteVenta(valor) {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase();
+}
+
+function ocultarSugerenciasClientesVentaAdmin() {
+  var sugerencias = document.getElementById('ventaClienteSugerencias');
+  var input = document.getElementById('ventaClienteBuscar');
+  if (sugerencias) sugerencias.hidden = true;
+  if (input) input.setAttribute('aria-expanded', 'false');
+}
+
+function seleccionarClienteVentaAdmin(clientId) {
+  var cliente = clientesDisponibles.find(function(item) {
+    return String(item.id) === String(clientId);
+  });
+  if (!cliente) return;
+
+  document.getElementById('ventaCliente').value = String(cliente.id);
+  var input = document.getElementById('ventaClienteBuscar');
+  input.value = cliente.name;
+  input.classList.remove('campo-invalido');
+  input.removeAttribute('aria-invalid');
+  input.removeAttribute('aria-describedby');
+  if (input.nextElementSibling?.classList.contains('mensaje-error-campo')) {
+    input.nextElementSibling.remove();
+  }
+  ocultarSugerenciasClientesVentaAdmin();
+  input.focus();
 }
 
 function escaparHtmlAdmin(valor) {
@@ -2746,6 +3029,8 @@ function cargarDashboard() {
     if (data.roles) rolesDisponibles = data.roles;
     if (data.technicians) tecnicosDisponibles = data.technicians;
     if (data.inventory) productosDisponibles = data.inventory;
+    if (data.branches) sucursalesDisponibles = data.branches;
+    if (data.selectedBranchId) sucursalSeleccionadaAdmin = data.selectedBranchId;
     if (inventoryBranchSelect && data.branches) {
       var selectedBranchIsActive = data.branches.some(function(branch) {
         return String(branch.id) === selectedBranchId;
@@ -3183,6 +3468,7 @@ var inventarioGuardando = false;
 async function guardarDatos(evento) {
   evento.preventDefault();
   if (tipoModalActual === 'inventario' && inventarioGuardando) return;
+  if (tipoModalActual === 'ventas' && ventaGuardando) return;
   limpiarErroresModal();
   var formulario = document.getElementById('formularioDinamico');
   var hayErrores = formulario ? !validarCamposObligatorios(formulario) : false;
@@ -3589,6 +3875,84 @@ async function guardarDatos(evento) {
       };
     }
 
+  } else if (tipoModalActual === 'ventas') {
+    var clienteVentaId = Number(document.getElementById('ventaCliente')?.value);
+    var clienteVentaInput = document.getElementById('ventaClienteBuscar');
+    var sucursalVentaId = Number(document.getElementById('ventaSucursal')?.value);
+    var metodoPagoVenta = document.getElementById('ventaMetodoPago')?.value;
+    var tipoVenta = document.getElementById('ventaTipo')?.value;
+    var lineasVenta = Array.from(document.querySelectorAll('#listaLineasVenta .fila-linea-venta'))
+      .map(function(fila) {
+        return {
+          productId: Number(fila.querySelector('.venta-producto')?.value),
+          quantity: Number(fila.querySelector('.venta-cantidad')?.value)
+        };
+      });
+
+    if (!Number.isSafeInteger(clienteVentaId) || clienteVentaId <= 0) {
+      marcarErrorCampo(clienteVentaInput, 'Escribe y selecciona un cliente de la lista.');
+      hayErrores = true;
+    }
+    if (!Number.isSafeInteger(sucursalVentaId) || sucursalVentaId <= 0) {
+      marcarErrorCampo(document.getElementById('ventaSucursal'), 'Selecciona una sucursal activa.');
+      hayErrores = true;
+    }
+    if (!['EFECTIVO', 'TARJETA', 'TRANSFERENCIA'].includes(metodoPagoVenta)) {
+      marcarErrorCampo(document.getElementById('ventaMetodoPago'), 'Selecciona un método de pago.');
+      hayErrores = true;
+    }
+    lineasVenta.forEach(function(linea, indice) {
+      var fila = document.querySelectorAll('#listaLineasVenta .fila-linea-venta')[indice];
+      var productoInput = fila?.querySelector('.venta-producto');
+      var cantidadInput = fila?.querySelector('.venta-cantidad');
+      if (!Number.isSafeInteger(linea.productId) || linea.productId <= 0) {
+        marcarErrorCampo(productoInput, 'Selecciona un producto.');
+        hayErrores = true;
+      }
+      if (!Number.isSafeInteger(linea.quantity) || linea.quantity <= 0 || linea.quantity > 2147483647) {
+        marcarErrorCampo(cantidadInput, 'Ingresa una cantidad entera entre 1 y 2.147.483.647.');
+        hayErrores = true;
+      }
+    });
+    if (!lineasVenta.length) {
+      mostrarToast('error', 'Agrega al menos un producto a la venta.');
+      return;
+    }
+    var ciudadVenta = document.getElementById('ventaCiudad')?.value.trim() || '';
+    var direccionVenta = document.getElementById('ventaDireccion')?.value.trim() || '';
+    if (tipoVenta === 'DOMICILIO' && !ciudadVenta) {
+      marcarErrorCampo(document.getElementById('ventaCiudad'), 'Ingresa la ciudad de entrega.');
+      hayErrores = true;
+    }
+    if (tipoVenta === 'DOMICILIO' && !direccionVenta) {
+      marcarErrorCampo(document.getElementById('ventaDireccion'), 'Ingresa la dirección de entrega.');
+      hayErrores = true;
+    }
+    if (tipoVenta === 'DOMICILIO' && direccionVenta.length > 180) {
+      marcarErrorCampo(document.getElementById('ventaDireccion'), 'La dirección no puede superar 180 caracteres.');
+      hayErrores = true;
+    }
+    if (!['SUCURSAL', 'DOMICILIO'].includes(tipoVenta)) {
+      marcarErrorCampo(document.getElementById('ventaTipo'), 'Selecciona un tipo de venta.');
+      hayErrores = true;
+    }
+    if (hayErrores) {
+      mostrarToast('error', 'Revisa los datos de la venta antes de guardar.');
+      return;
+    }
+
+    url = API_BASE + '/api/admin/ventas';
+    payload = {
+      clientId: clienteVentaId,
+      branchId: sucursalVentaId,
+      paymentMethod: metodoPagoVenta,
+      saleType: tipoVenta,
+      city: ciudadVenta,
+      address: direccionVenta,
+      notes: document.getElementById('ventaNotas')?.value.trim() || '',
+      items: lineasVenta
+    };
+
   } else if (tipoModalActual === 'resenas') {
     var reviewClientId = Number(c1);
     if (!Number.isSafeInteger(reviewClientId) || reviewClientId <= 0) {
@@ -3651,6 +4015,7 @@ async function guardarDatos(evento) {
   }
 
   mostrarToast('info', 'Guardando en la base de datos...');
+  if (tipoModalActual === 'ventas') ventaGuardando = true;
 
   fetch(url, {
     method: metodo,
@@ -3681,6 +4046,7 @@ async function guardarDatos(evento) {
   })
   .finally(function() {
     inventarioGuardando = false;
+    ventaGuardando = false;
   });
 }
 

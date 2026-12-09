@@ -14,7 +14,7 @@
   let isMenuOpen = false;
   const largeTextElements = new Map();
   let largeTextObserver = null;
-  const LARGE_TEXT_SCALE = 1.15;
+  let largeTextScale = loadLargeTextScale();
 
   window.confirmarCierreSesion = function () {
     return new Promise((resolve) => {
@@ -74,9 +74,27 @@
     }
   }
 
+  function loadLargeTextScale() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      const scale = Number(saved["large-text-scale"]);
+      if (Number.isFinite(scale) && scale >= 80 && scale <= 150) return scale;
+
+      const legacyMode = localStorage.getItem("wiiu_a11y_active_mode");
+      if (saved["large-text"] === true || legacyMode === "large-text") return 115;
+    } catch (error) {}
+    return 100;
+  }
+
   function savePreferences() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          ...preferences,
+          "large-text-scale": largeTextScale,
+        }),
+      );
       localStorage.removeItem("wiiu_a11y_active_mode");
     } catch (error) {}
   }
@@ -92,7 +110,7 @@
       root.classList.toggle(className, preferences[mode]);
       body.classList.toggle(className, preferences[mode]);
     });
-    applyLargeText(preferences["large-text"]);
+    applyLargeText(preferences["large-text"], largeTextScale);
 
     const hasActivePreference = MODES.some((mode) => preferences[mode]);
     document
@@ -108,6 +126,21 @@
         String(preferences[item.dataset.mode] === true),
       );
     });
+    updateTextSizeLabel(largeTextScale);
+  }
+
+  function updateTextSizeLabel(scale) {
+    const label = document.getElementById("a11y-text-size-value");
+    const slider = document.getElementById("a11y-text-size-range");
+    if (label) label.textContent = `${scale}%`;
+    if (slider) {
+      slider.value = String(scale);
+      slider.setAttribute("aria-valuetext", `${scale} por ciento`);
+      slider.style.setProperty(
+        "--a11y-range-progress",
+        `${((scale - 80) / 70) * 100}%`,
+      );
+    }
   }
 
   function hasDirectText(element) {
@@ -142,7 +175,7 @@
         largeTextElements.set(element, { inlineFontSize, inlinePriority });
         element.style.setProperty(
           "font-size",
-          `${fontSize * LARGE_TEXT_SCALE}px`,
+          `${fontSize * (largeTextScale / 100)}px`,
           "important",
         );
       },
@@ -174,8 +207,10 @@
     return false;
   }
 
-  function applyLargeText(enabled) {
+  function applyLargeText(enabled, scale = largeTextScale) {
+    largeTextScale = scale;
     if (enabled) {
+      restoreTextIn(document.body);
       scaleTextIn(document.body);
       if (!largeTextObserver) {
         largeTextObserver = new MutationObserver((mutations) => {
@@ -219,8 +254,18 @@
     MODES.forEach((mode) => {
       preferences[mode] = false;
     });
+    largeTextScale = 100;
     savePreferences();
     applyPreferences();
+    const slider = document.getElementById("a11y-text-size-range");
+    if (slider) {
+      slider.value = "100";
+      slider.style.setProperty(
+        "--a11y-range-progress",
+        `${((100 - 80) / 70) * 100}%`,
+      );
+      updateTextSizeLabel(100);
+    }
   }
 
   function createUI() {
@@ -246,7 +291,27 @@
       <p class="a11y-menu-help">Activa una o varias ayudas para adaptar la página.</p>
       <div class="a11y-options-list">
         <button class="a11y-option-item" type="button" data-mode="dark-mode"><span><b aria-hidden="true">◐</b> Modo oscuro</span><span class="a11y-switch"></span></button>
-        <button class="a11y-option-item" type="button" data-mode="large-text"><span><b aria-hidden="true">A+</b> Texto grande</span><span class="a11y-switch"></span></button>
+        <div class="a11y-text-size-control">
+          <div class="a11y-text-size-title">
+            <span><b aria-hidden="true">A+</b> Texto grande</span>
+            <strong id="a11y-text-size-value">${largeTextScale}%</strong>
+          </div>
+          <input
+            id="a11y-text-size-range"
+            class="a11y-text-size-range"
+            type="range"
+            min="80"
+            max="150"
+            step="5"
+            value="${largeTextScale}"
+            aria-label="Tamaño de letra"
+            aria-valuetext="${largeTextScale} por ciento"
+          />
+          <div class="a11y-text-size-limits" aria-hidden="true">
+            <span>Más pequeño</span>
+            <span>Más grande</span>
+          </div>
+        </div>
         <button class="a11y-option-item" type="button" data-mode="high-contrast"><span><b aria-hidden="true">◑</b> Alto contraste</span><span class="a11y-switch"></span></button>
         <button class="a11y-option-item" type="button" data-mode="grayscale"><span><b aria-hidden="true">◒</b> Escala de grises</span><span class="a11y-switch"></span></button>
         <button class="a11y-option-item" type="button" data-mode="underline-links"><span><b aria-hidden="true">U</b> Subrayar enlaces</span><span class="a11y-switch"></span></button>
@@ -275,6 +340,26 @@
     menu
       .querySelector("#a11y-reset-btn")
       .addEventListener("click", resetPreferences);
+    const textSizeSlider = menu.querySelector("#a11y-text-size-range");
+    if (textSizeSlider) {
+      textSizeSlider.style.setProperty(
+        "--a11y-range-progress",
+        `${((largeTextScale - 80) / 70) * 100}%`,
+      );
+      textSizeSlider.addEventListener("input", (event) => {
+        const scale = Number(event.target.value);
+        largeTextScale = scale;
+        preferences["large-text"] = scale !== 100;
+        textSizeSlider.style.setProperty(
+          "--a11y-range-progress",
+          `${((scale - 80) / 70) * 100}%`,
+        );
+        textSizeSlider.setAttribute("aria-valuetext", `${scale} por ciento`);
+        updateTextSizeLabel(scale);
+        savePreferences();
+        applyPreferences();
+      });
+    }
     menu.querySelectorAll(".a11y-option-item").forEach((item) => {
       item.addEventListener("click", () => {
         const mode = item.dataset.mode;
