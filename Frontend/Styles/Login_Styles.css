@@ -977,3 +977,32 @@ body.a11y-mode-dark-mode .cerrar-modal {
 body.a11y-mode-dark-mode .cerrar-modal:hover {
   color: #ff5c5c !important;
 }
+
+body.a11y-mode-high-contrast .enlace-olvido {
+  background: #000000 !important;
+  color: #ffff00 !important;
+  border: 2px solid #ffff00 !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+}
+
+body.a11y-mode-high-contrast .enlace-olvido i {
+  color: #ffff00 !important;
+}
+
+body.a11y-mode-high-contrast .enlace-olvido:hover,
+body.a11y-mode-high-contrast .enlace-olvido:focus-visible {
+  background: #ffff00 !important;
+  color: #000000 !important;
+  border-color: #ffff00 !important;
+}
+
+body.a11y-mode-high-contrast .enlace-olvido:hover i,
+body.a11y-mode-high-contrast .enlace-olvido:focus-visible i {
+  color: #000000 !important;
+}
+
+body.a11y-mode-high-contrast .enlace-olvido:focus-visible {
+  outline: 3px solid #ffffff !important;
+  outline-offset: 2px;
+}

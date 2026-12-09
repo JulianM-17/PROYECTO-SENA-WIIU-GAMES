@@ -100,7 +100,7 @@
             </nav>
             <h1>MSI MPG Trident 3</h1>
             <p class="resena-link">
-              <a href="Catalog.html">4.9 (28 reseñas)</a>
+              <a href="#resenas-producto" id="enlace-resumen-resenas" data-estrellas="☆☆☆☆☆">Sin reseñas todavía</a>
             </p>
             <div class="precio-disponibilidad">
               <strong class="precio-producto-hero"></strong>
@@ -154,6 +154,72 @@
           <span class="etiqueta-seccion">Conoce más</span>
           <h2 id="titulo-descripcion">Descripción del producto</h2>
           <p class="texto-descripcion-producto"></p>
+        </div>
+      </section>
+
+      <section class="resenas-producto" id="resenas-producto" aria-labelledby="titulo-resenas">
+        <div class="contenido-seccion-producto">
+          <span class="etiqueta-seccion">Opiniones</span>
+          <h2 id="titulo-resenas">Reseñas de clientes</h2>
+
+          <div class="resenas-layout">
+            <!-- RESUMEN + FORMULARIO -->
+            <div class="resenas-columna-izquierda">
+              <div class="resenas-resumen">
+                <strong class="resenas-promedio" id="resenas-promedio">0.0</strong>
+                <div>
+                  <span class="estrellas-fijas" id="resenas-promedio-estrellas" aria-hidden="true">☆☆☆☆☆</span>
+                  <p class="resenas-total" id="resenas-total">Sin reseñas todavía</p>
+                </div>
+              </div>
+
+              <form id="form-resena" class="form-resena" novalidate hidden>
+                <h3 id="titulo-form-resena">Escribe tu reseña</h3>
+
+                <fieldset class="selector-estrellas">
+                  <legend>Calificación</legend>
+                  <div class="estrellas-opciones">
+                    <input type="radio" id="estrella-5" name="calificacion" value="5" />
+                    <label for="estrella-5" title="5 estrellas"><span class="sr-only">5 estrellas</span>★</label>
+                    <input type="radio" id="estrella-4" name="calificacion" value="4" />
+                    <label for="estrella-4" title="4 estrellas"><span class="sr-only">4 estrellas</span>★</label>
+                    <input type="radio" id="estrella-3" name="calificacion" value="3" />
+                    <label for="estrella-3" title="3 estrellas"><span class="sr-only">3 estrellas</span>★</label>
+                    <input type="radio" id="estrella-2" name="calificacion" value="2" />
+                    <label for="estrella-2" title="2 estrellas"><span class="sr-only">2 estrellas</span>★</label>
+                    <input type="radio" id="estrella-1" name="calificacion" value="1" />
+                    <label for="estrella-1" title="1 estrella"><span class="sr-only">1 estrella</span>★</label>
+                  </div>
+                </fieldset>
+                <span class="mensaje-error-resena" id="error-calificacion" aria-live="polite"></span>
+
+                <label for="comentario-resena" class="etiqueta-resena">Comentario</label>
+                <textarea
+                  id="comentario-resena"
+                  name="comentario"
+                  rows="4"
+                  maxlength="300"
+                  placeholder="Cuéntanos qué te pareció el producto (mínimo 5 caracteres)"
+                ></textarea>
+                <div class="pie-campo-resena">
+                  <span class="mensaje-error-resena" id="error-comentario" aria-live="polite"></span>
+                  <span class="contador-resena"><span id="contador-resena">0</span>/300</span>
+                </div>
+
+                <button type="submit" class="btn-publicar-resena" id="btn-publicar-resena">Publicar reseña</button>
+                <p class="estado-resena" id="estado-resena" role="status"></p>
+              </form>
+
+              <p class="resena-login" id="resena-login" hidden>
+                <a href="Login.html" id="enlace-login-resena">Inicia sesión</a> para dejar tu reseña.
+              </p>
+            </div>
+
+            <!-- LISTA DE RESEÑAS -->
+            <ul class="lista-resenas" id="lista-resenas" aria-live="polite">
+              <li class="resena-vacia">Cargando reseñas...</li>
+            </ul>
+          </div>
         </div>
       </section>
 

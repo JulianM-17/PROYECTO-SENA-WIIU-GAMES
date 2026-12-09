@@ -924,37 +924,6 @@ function abrirModal(tipo, productoId) {
         <input type="date" id="campo_fecha_fin" required value="${escaparHtmlAdmin(fechaFinDefault)}">
       </div>
     `;
-  } else if (tipo === 'resenas') {
-    titulo.textContent = "Moderar / Agregar Reseña";
-    var optsClientes = clientesDisponibles.length > 0
-      ? '<option value="" selected disabled>Selecciona un cliente...</option>' + clientesDisponibles.map(function(c) {
-          return '<option value="' + escaparHtmlAdmin(c.id) + '">' + escaparHtmlAdmin(c.name) + '</option>';
-        }).join('')
-      : '<option value="" selected disabled>No hay clientes activos</option>';
-
-    campos.innerHTML = `
-      <div class="campo-grupo">
-        <label>Cliente:</label>
-        <select id="campo1" required>${optsClientes}</select>
-      </div>
-      <div class="campo-grupo">
-        <label>Producto o Servicio:</label>
-        <input type="text" id="campo2" required minlength="3" maxlength="100" placeholder="Ej. Mantenimiento Preventivo o Compra">
-      </div>
-      <div class="campo-grupo">
-        <label>Calificación:</label>
-        <select id="campo3" required>
-          <option value="" selected disabled>Selecciona una calificación...</option>
-          <option value="5 estrellas">⭐⭐⭐⭐⭐ (5 Estrellas)</option>
-          <option value="4 estrellas">⭐⭐⭐⭐ (4 Estrellas)</option>
-          <option value="3 estrellas">⭐⭐⭐ (3 Estrellas)</option>
-        </select>
-      </div>
-      <div class="campo-grupo">
-        <label>Comentario u Opinión:</label>
-        <textarea id="campo4" rows="3" required minlength="5" maxlength="300" placeholder="Escribe un comentario detallado (mínimo 5 caracteres)..."></textarea>
-      </div>
-    `;
   } else if (tipo === 'clientes') {
     var nombreCompleto = usuarioEdicion ? usuarioEdicion.name : '';
     var rolesUnicos = [];
@@ -1445,10 +1414,6 @@ function campoIdParaErrorBackend(campo) {
     name: 'campo1', phone: 'campo2', email: 'campo3',
     department: 'campo_departamento', city: 'campo_ciudad',
     address: 'campo_direccion', roleId: 'campo_rol'
-    },
-    resenas: {
-    clientId: 'campo1', productOrService: 'campo2',
-    rating: 'campo3', comment: 'campo4'
     },
     pedidos: { clientId: 'campo1', total: 'campo2' }
   };
@@ -3089,14 +3054,39 @@ function cargarDashboard() {
       if (el) el.textContent = usuariosNuevos;
     }
 
-    // Reseñas
-    if (data.reviews && data.reviews.length > 0) {
-      poblarTabla('tablaResenasBody', data.reviews, function(row) {
-        return '<td><strong>RES-' + row.id + '</strong></td><td>' + row.client + '</td><td>' + row.product + '</td><td>' + row.rating + '</td><td>' + row.comment + '</td><td>' + row.date + '</td><td><button class="boton-icono rojo" title="Eliminar" onclick="eliminarFilaDB(this, \'resenas\', ' + row.id + ')"><i class="fi fi-rr-trash"></i></button></td>';
-      });
-      el = document.getElementById('resTotal');
-      if (el) el.textContent = data.reviews.length;
+    // Reseñas (tabla resenas; el texto lo escriben los clientes, por eso se escapa)
+    var resenas = Array.isArray(data.reviews) ? data.reviews : [];
+    var tbodyResenas = document.getElementById('tablaResenasBody');
+    if (tbodyResenas && resenas.length === 0) {
+      tbodyResenas.innerHTML = '<tr><td colspan="8" class="texto-vacio">No hay reseñas registradas en la base de datos</td></tr>';
     }
+    poblarTabla('tablaResenasBody', resenas, function(row) {
+      var estrellas = Math.max(1, Math.min(5, Number(row.rating) || 0));
+      var id = Number(row.id);
+      var resenaActiva = row.status !== 'SUSPENDIDO';
+      var siguienteEstado = resenaActiva ? 'SUSPENDIDO' : 'ACTIVO';
+      var accion = resenaActiva ? 'Suspender' : 'Reactivar';
+      return '<td><strong>RES-' + id + '</strong></td>' +
+        '<td>' + escaparHtmlAdmin(row.client || 'Cliente') +
+          (row.verified ? '<br><small>✔ Compra verificada</small>' : '') + '</td>' +
+        '<td>' + escaparHtmlAdmin(row.product || '') + '</td>' +
+        '<td title="' + estrellas + ' de 5 estrellas">' + '★'.repeat(estrellas) + '☆'.repeat(5 - estrellas) + ' (' + estrellas + ')</td>' +
+        '<td>' + escaparHtmlAdmin(row.comment || '') + '</td>' +
+        '<td>' + escaparHtmlAdmin(row.date || '') + '</td>' +
+        '<td><span class="' + (resenaActiva ? 'etiqueta-verde' : 'etiqueta-rojo') + '">' + (resenaActiva ? 'Publicada' : 'Suspendida') + '</span></td>' +
+        '<td><button class="boton-icono ' + (resenaActiva ? 'rojo' : '') + '" type="button" title="' + accion + ' reseña" aria-label="' + accion + ' reseña RES-' + id + '" onclick="cambiarEstadoResenaAdmin(' + id + ', \'' + siguienteEstado + '\')"><i class="fi ' + (resenaActiva ? 'fi-rr-ban' : 'fi-rr-refresh') + '"></i></button></td>';
+    });
+    el = document.getElementById('resTotal');
+    if (el) el.textContent = resenas.length;
+    el = document.getElementById('resPromedio');
+    if (el) {
+      // El promedio solo cuenta las reseñas publicadas, igual que en la tienda.
+      var resenasPublicadas = resenas.filter(function(row) { return row.status !== 'SUSPENDIDO'; });
+      var sumaEstrellas = resenasPublicadas.reduce(function(total, row) { return total + (Number(row.rating) || 0); }, 0);
+      el.textContent = (resenasPublicadas.length ? sumaEstrellas / resenasPublicadas.length : 0).toFixed(1) + ' ★';
+    }
+    el = document.getElementById('resVerificadas');
+    if (el) el.textContent = resenas.filter(function(row) { return Boolean(row.verified); }).length;
 
     // Resumen financiero del mes
     resumenFinancieroActual = data.summary.monthlyFinancial;
@@ -3589,38 +3579,6 @@ async function guardarDatos(evento) {
       };
     }
 
-  } else if (tipoModalActual === 'resenas') {
-    var reviewClientId = Number(c1);
-    if (!Number.isSafeInteger(reviewClientId) || reviewClientId <= 0) {
-      marcarErrorCampo(c1Input, 'Selecciona el cliente que califica.');
-      hayErrores = true;
-    }
-    if (!c2 || c2.trim().length < 3 || c2.trim().length > 100) {
-      marcarErrorCampo(c2Input, 'Indica el producto o servicio (3 a 100 caracteres).');
-      hayErrores = true;
-    }
-    if (!['5 estrellas', '4 estrellas', '3 estrellas'].includes(c3)) {
-      marcarErrorCampo(c3Input, 'Selecciona la calificación.');
-      hayErrores = true;
-    }
-    if (!c4 || c4.trim().length < 5 || c4.trim().length > 300) {
-      marcarErrorCampo(c4Input, 'El comentario debe tener entre 5 y 300 caracteres.');
-      hayErrores = true;
-    }
-
-    if (hayErrores) {
-      mostrarToast('error', 'Por favor completa todos los campos de la reseña');
-      return;
-    }
-
-    url = API_BASE + '/api/admin/resenas';
-    payload = {
-      clientId: reviewClientId,
-      productOrService: c2.trim(),
-      rating: c3,
-      comment: c4.trim()
-    };
-
   } else if (tipoModalActual === 'pedidos') {
     var clientId = Number(c1);
     if (!Number.isSafeInteger(clientId) || clientId <= 0) {
@@ -3755,6 +3713,44 @@ function cambiarEstadoProductoAdmin(id, status) {
   .catch(function(error) {
     console.error('Error al cambiar el estado del producto:', error);
     mostrarToast('error', 'No se pudo conectar con el servidor para cambiar el estado del producto.');
+  });
+}
+
+function cambiarEstadoResenaAdmin(id, status) {
+  if (!['ACTIVO', 'SUSPENDIDO'].includes(status)) {
+    mostrarToast('error', 'El estado de la reseña no es válido.');
+    return;
+  }
+
+  var pregunta = status === 'SUSPENDIDO'
+    ? '¿Suspender esta reseña? Dejará de mostrarse en la tienda y no contará en el promedio.'
+    : '¿Reactivar esta reseña para que vuelva a mostrarse en la tienda?';
+  if (!confirm(pregunta)) return;
+
+  fetch(API_BASE + '/api/admin/resenas/' + encodeURIComponent(id) + '/estado', {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + sessionToken
+    },
+    body: JSON.stringify({ status: status })
+  })
+  .then(function(res) {
+    return res.json().then(function(data) {
+      return { ok: res.ok, data: data };
+    });
+  })
+  .then(function(response) {
+    if (!response.ok || !response.data.ok) {
+      mostrarToast('error', response.data.message || 'No se pudo cambiar el estado de la reseña.');
+      return;
+    }
+    mostrarToast('success', response.data.message);
+    cargarDashboard();
+  })
+  .catch(function(error) {
+    console.error('Error al cambiar el estado de la reseña:', error);
+    mostrarToast('error', 'No se pudo conectar con el servidor para cambiar el estado de la reseña.');
   });
 }
 
@@ -4129,7 +4125,17 @@ function cargarBackups() {
         var fecha = new Date(backup.createdAt);
 
         var celdaNombre = document.createElement('td');
-        celdaNombre.textContent = backup.filename;
+        // Los "backup_pre_restore" los crea el sistema solo, justo antes de cada restauración.
+        var esPreRestauracion = /^backup_pre_restore_/.test(backup.filename);
+        var tipoBackup = document.createElement('span');
+        tipoBackup.className = esPreRestauracion ? 'etiqueta-naranja' : 'etiqueta-verde';
+        tipoBackup.textContent = esPreRestauracion ? 'Antes de restaurar' : 'Manual';
+        tipoBackup.title = esPreRestauracion
+          ? 'Copia automática del estado anterior a una restauración. Sirve para deshacerla.'
+          : 'Respaldo creado con el botón "Crear respaldo".';
+        celdaNombre.appendChild(tipoBackup);
+        celdaNombre.appendChild(document.createElement('br'));
+        celdaNombre.appendChild(document.createTextNode(backup.filename));
         var ubicacionesBackup = [];
         if (backup.storedInDatabase) ubicacionesBackup.push('MySQL');
         if (backup.storedLocally) ubicacionesBackup.push('PC');
@@ -4220,7 +4226,16 @@ function descargarBackup(filename) {
 }
 
 function restaurarBackup(filename) {
-  if (!window.confirm('Esto reemplazará las tablas respaldadas por el contenido del archivo. ¿Deseas continuar?')) return;
+  if (!window.confirm(
+    'Esto reemplazará los datos actuales por los del respaldo ' + filename + '.\n\n' +
+    'Antes de restaurar se guardará automáticamente una copia del estado actual ' +
+    '(aparecerá como "Antes de restaurar") por si necesitas deshacerlo. ¿Deseas continuar?'
+  )) return;
+
+  // Evita lanzar dos restauraciones seguidas mientras la primera está en curso.
+  var botonesBackup = document.querySelectorAll('#tablaBackupsBody .boton-backup');
+  botonesBackup.forEach(function(boton) { boton.disabled = true; });
+  mostrarToast('info', 'Restaurando respaldo, no cierres esta página...');
 
   fetch(API_BASE + '/api/admin/backups/' + encodeURIComponent(filename) + '/restore', {
     method: 'POST',
@@ -4245,6 +4260,7 @@ function restaurarBackup(filename) {
     .catch(function(error) {
       console.error('Error restaurando respaldo:', error);
       mostrarToast('error', error.message);
+      botonesBackup.forEach(function(boton) { boton.disabled = false; });
     });
 }
 

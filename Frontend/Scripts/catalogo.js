@@ -400,6 +400,12 @@ function crearTarjetaProducto(prod) {
     currency: 'COP',
     maximumFractionDigits: 0
   }).format(Number(prod.precio) || 0);
+  const promedioResenas = Number(prod.promedio_resenas) || 0;
+  const totalResenas = Number(prod.total_resenas) || 0;
+  const estrellasLlenas = Math.max(0, Math.min(5, Math.round(promedioResenas)));
+  const textoCalificacion = totalResenas
+    ? `${promedioResenas.toFixed(1)} de 5 estrellas (${totalResenas} ${totalResenas === 1 ? 'reseña' : 'reseñas'})`
+    : 'Sin reseñas todavía';
 
   return `
     <article class="tarjeta-producto">
@@ -417,7 +423,8 @@ function crearTarjetaProducto(prod) {
           onerror="this.src='../Assets/lenovolegion.webp'"
         />
         <div class="calificacion">
-          ★★★★★ <span class="resenas">${escapeHtml(prod.nombre_marca || '')}</span>
+          <span class="estrellas-calificacion" role="img" aria-label="${textoCalificacion}" title="${textoCalificacion}"><span class="estrellas-llenas">${'★'.repeat(estrellasLlenas)}</span><span class="estrellas-vacias">${'★'.repeat(5 - estrellasLlenas)}</span></span>
+          <span class="resenas">${escapeHtml(prod.nombre_marca || '')}</span>
         </div>
         <h3 class="titulo-producto">${escapeHtml(prod.nombre)}</h3>
         <p class="descripcion-producto">${escapeHtml(prod.descripcion || '')}</p>

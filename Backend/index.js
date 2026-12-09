@@ -11,21 +11,22 @@ const app = express();
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 
-// Servir archivos estáticos del frontend
+// Servir archivos estáticos del frontend.
+// La raíz del proyecto también se sirve, así que se bloquean las carpetas privadas
+// (Backend: código, .env y respaldos con toda la BD; DB: script SQL). La ruta se
+// decodifica y normaliza antes de comparar para que "//", "./" o "../" no la evadan.
+const CARPETAS_PRIVADAS = /^\/(backend|db)(\/|$)/i;
 app.use((req, res, next) => {
-  let requestPath;
+  let requestPath = req.path;
   try {
-    requestPath = req.path;
-    while (/%[0-9a-f]{2}/i.test(requestPath)) {
+    for (let i = 0; i < 5 && /%[0-9a-f]{2}/i.test(requestPath); i += 1) {
       requestPath = decodeURIComponent(requestPath);
-      if (/^\/backend\/backups(?:\/|$)/i.test(requestPath.replace(/\\/g, "/"))) {
-        return res.sendStatus(404);
-      }
     }
   } catch (error) {
     return res.sendStatus(400);
   }
-  if (/^\/backend\/backups(?:\/|$)/i.test(requestPath.replace(/\\/g, "/"))) {
+  const normalizedPath = path.posix.normalize("/" + requestPath.replace(/\\/g, "/"));
+  if (CARPETAS_PRIVADAS.test(normalizedPath)) {
     return res.sendStatus(404);
   }
   return next();
@@ -47,7 +48,28 @@ let customerPostalCodeSchemaPromise;
 let promotionCodeSchemaPromise;
 const BACKUP_DIR = path.join(__dirname, "backups");
 const BACKUP_TABLE = "backup";
-const LEGACY_BACKUP_TABLE = "wiiu_admin_backups";
+
+// Las reseñas no se borran: se suspenden. Agrega la columna en bases creadas antes del cambio.
+let reviewStatusSchemaPromise = null;
+async function ensureReviewStatusSchema() {
+  if (!reviewStatusSchemaPromise) {
+    reviewStatusSchemaPromise = (async () => {
+      const [columns] = await pool.query("SHOW COLUMNS FROM resenas LIKE 'estado'");
+      if (!columns.length) {
+        await pool.query(
+          "ALTER TABLE resenas ADD COLUMN estado ENUM('ACTIVO', 'SUSPENDIDO') NOT NULL DEFAULT 'ACTIVO' AFTER compra_verificada",
+        );
+      }
+    })();
+  }
+
+  try {
+    await reviewStatusSchemaPromise;
+  } catch (error) {
+    reviewStatusSchemaPromise = null;
+    throw error;
+  }
+}
 
 async function ensureCustomerPostalCodeSchema() {
   if (!customerPostalCodeSchemaPromise) {
@@ -115,39 +137,6 @@ async function ensureBackupTable() {
         await pool.query(
           `ALTER TABLE ${quoteIdentifier(BACKUP_TABLE)} ` +
           "ADD COLUMN `contenido` LONGTEXT NULL AFTER `ruta_almacenamiento`",
-        );
-      }
-
-      const [tableRows] = await pool.query("SHOW TABLES");
-      const tableKey = Object.keys(tableRows[0] || {})[0];
-      if (!tableKey || !tableRows.some((row) => row[tableKey] === LEGACY_BACKUP_TABLE)) {
-        return;
-      }
-
-      const [legacyRows] = await pool.query(
-        `SELECT legacy.filename, legacy.content, legacy.size, legacy.created_at
-         FROM ${quoteIdentifier(LEGACY_BACKUP_TABLE)} legacy
-         LEFT JOIN ${quoteIdentifier(BACKUP_TABLE)} target
-           ON target.nombre_archivo = legacy.filename
-         WHERE target.id_backup IS NULL`,
-      );
-      for (const row of legacyRows) {
-        if (!isSafeBackupFilename(row.filename)) continue;
-        const createdAt = new Date(row.created_at);
-        const createdAtSql = Number.isNaN(createdAt.getTime())
-          ? null
-          : createdAt.toISOString().slice(0, 19).replace("T", " ");
-        await pool.query(
-          `INSERT INTO ${quoteIdentifier(BACKUP_TABLE)}
-             (nombre_archivo, ruta_almacenamiento, peso, fecha_creacion, tipo, estado, contenido)
-           VALUES (?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), 'COMPLETO', 'EXITOSO', ?)`,
-          [
-            row.filename,
-            path.join(BACKUP_DIR, row.filename),
-            Number(row.size) || 0,
-            createdAtSql,
-            row.content,
-          ],
         );
       }
     })();
@@ -310,7 +299,7 @@ async function readBackupTables(connection) {
     if (typeof tableName !== "string" || !/^[A-Za-z0-9_$]+$/.test(tableName)) {
       throw new Error("Hay una tabla con un nombre que no se puede respaldar.");
     }
-    if (tableName === BACKUP_TABLE || tableName === LEGACY_BACKUP_TABLE) continue;
+    if (tableName === BACKUP_TABLE) continue;
 
     const [createRows] = await connection.query(`SHOW CREATE TABLE ${quoteIdentifier(tableName)}`);
     const createKey = Object.keys(createRows[0] || {}).find((key) =>
@@ -430,11 +419,26 @@ async function createConsistentBackup(prefix, userId) {
   return backupFile;
 }
 
+// Tras restaurar, las tablas pueden volver a una estructura anterior (sin columnas
+// que el servidor agregó después). Se olvidan las verificaciones de esquema hechas
+// para que se vuelvan a ejecutar en la siguiente petición.
+function resetSchemaChecks() {
+  warrantyRequestSchemaPromise = null;
+  warrantyDetailIndexSchemaPromise = null;
+  warrantyStatusSchemaPromise = null;
+  automaticWarrantyCoveragePromise = null;
+  legacyAppointmentSchemaPromise = null;
+  customerPostalCodeSchemaPromise = null;
+  promotionCodeSchemaPromise = null;
+  reviewStatusSchemaPromise = null;
+}
+
 async function applyBackup(connection, backup) {
+  resetSchemaChecks();
   await connection.query("SET FOREIGN_KEY_CHECKS = 0");
   try {
     for (const table of backup.tables) {
-      if (table.name === BACKUP_TABLE || table.name === LEGACY_BACKUP_TABLE) continue;
+      if (table.name === BACKUP_TABLE) continue;
       const tableIdentifier = quoteIdentifier(table.name);
       await connection.query(`DROP TABLE IF EXISTS ${tableIdentifier}`);
       await connection.query(table.createSql);
@@ -456,6 +460,8 @@ async function applyBackup(connection, backup) {
     }
   } finally {
     await connection.query("SET FOREIGN_KEY_CHECKS = 1");
+    // Otra petición pudo verificar el esquema a mitad de la restauración.
+    resetSchemaChecks();
   }
 }
 
@@ -2221,12 +2227,20 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
       "SELECT id_marca, nombre_marca, descripcion_marca FROM marca WHERE estado = 'ACTIVO' ORDER BY nombre_marca",
     );
 
+    await ensureReviewStatusSchema();
     const [reviewRows] = await pool.query(
-      `SELECT s.id_sugerencia AS id, CONCAT(u.nombre, ' ', u.apellido) AS client, 'Atención al Cliente' AS product, '5 estrellas' AS rating, s.mensaje AS comment, DATE_FORMAT(s.fecha_envio, '%Y-%m-%d') AS date
-       FROM sugerencia s
-       LEFT JOIN usuario u ON u.id_usuario = s.id_usuario
-       ORDER BY s.fecha_envio DESC
-       LIMIT 10`
+      `SELECT r.id_resenas AS id,
+              r.estado AS status,
+              CONCAT(u.nombre, ' ', u.apellido) AS client,
+              p.nombre AS product,
+              r.calificacion AS rating,
+              r.comentario AS comment,
+              r.compra_verificada AS verified,
+              DATE_FORMAT(r.fecha_creacion, '%Y-%m-%d') AS date
+       FROM resenas r
+       INNER JOIN usuario u ON u.id_usuario = r.id_usuario
+       INNER JOIN producto p ON p.id_producto = r.id_producto
+       ORDER BY r.fecha_creacion DESC, r.id_resenas DESC`
     );
 
     const orders = (ordersRows || []).map((row) => {
@@ -3007,6 +3021,7 @@ app.post("/api/purchases", requireUserSession, async (req, res) => {
 // Obtener productos activos y su stock total en todas las sucursales.
 app.get("/api/productos", async (req, res) => {
   try {
+    await ensureReviewStatusSchema();
     const [productos] = await pool.query(`
       SELECT 
         p.id_producto, 
@@ -3019,10 +3034,20 @@ app.get("/api/productos", async (req, res) => {
         p.descripcion,
         m.nombre_marca,
         c.nombre_cat,
-        COALESCE(i.stock_total, 0) AS stock_total
+        COALESCE(i.stock_total, 0) AS stock_total,
+        COALESCE(r.promedio_resenas, 0) AS promedio_resenas,
+        COALESCE(r.total_resenas, 0) AS total_resenas
       FROM producto p
       INNER JOIN marca m ON p.id_marca = m.id_marca
       INNER JOIN categoria c ON p.id_categoria = c.id_categoria
+      LEFT JOIN (
+        SELECT id_producto,
+               ROUND(AVG(calificacion), 1) AS promedio_resenas,
+               COUNT(*) AS total_resenas
+        FROM resenas
+        WHERE estado = 'ACTIVO'
+        GROUP BY id_producto
+      ) r ON p.id_producto = r.id_producto
       LEFT JOIN (
         SELECT i.id_producto, SUM(i.stock) AS stock_total
         FROM inventario i
@@ -5733,66 +5758,175 @@ app.put("/api/admin/descuentos/:id", requireAdmin, async (req, res) => {
   }
 });
 
-// ---------- RESEÑAS / SUGERENCIAS ----------
+// ---------- RESEÑAS DE PRODUCTOS ----------
 
-app.post("/api/admin/resenas", async (req, res) => {
+// Devuelve el id del usuario si la petición trae una sesión válida; si no, null.
+function obtenerUsuarioSesionOpcional(req) {
+  const token = req.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const session = token ? sessions.get(token) : null;
+  if (!session || session.expiresAt <= Date.now()) return null;
+  return session.userId;
+}
+
+function parsearIdProductoResena(req, res) {
+  const productId = Number(req.params.id);
+  if (!Number.isSafeInteger(productId) || productId <= 0) {
+    res.status(400).json({ ok: false, message: "El producto solicitado no es válido." });
+    return null;
+  }
+  return productId;
+}
+
+async function consultarResenasProducto(productId, userId) {
+  await ensureReviewStatusSchema();
+  // Las suspendidas solo las ve su autor (para que sepa por qué no aparece).
+  const [rows] = await pool.query(
+    `SELECT r.id_resenas AS id,
+            r.id_usuario AS userId,
+            u.nombre,
+            u.apellido,
+            r.calificacion AS rating,
+            r.comentario AS comment,
+            r.compra_verificada AS verified,
+            r.estado AS status,
+            DATE_FORMAT(r.fecha_creacion, '%Y-%m-%d') AS date
+     FROM resenas r
+     INNER JOIN usuario u ON u.id_usuario = r.id_usuario
+     WHERE r.id_producto = ?
+       AND (r.estado = 'ACTIVO' OR r.id_usuario = ?)
+     ORDER BY r.fecha_creacion DESC, r.id_resenas DESC`,
+    [productId, userId ?? 0],
+  );
+
+  const reviews = rows.map((row) => ({
+    id: row.id,
+    // Solo nombre e inicial del apellido para no exponer datos personales.
+    author: `${String(row.nombre || "Cliente").trim()} ${String(row.apellido || "").trim().charAt(0)}${row.apellido ? "." : ""}`.trim(),
+    rating: Number(row.rating),
+    comment: row.comment || "",
+    verified: Boolean(row.verified),
+    date: row.date,
+    mine: userId !== null && row.userId === userId,
+    suspended: row.status === "SUSPENDIDO",
+  }));
+  const activeReviews = reviews.filter((review) => !review.suspended);
+  const count = activeReviews.length;
+  const average = count
+    ? Math.round((activeReviews.reduce((sum, review) => sum + review.rating, 0) / count) * 10) / 10
+    : 0;
+
+  return { count, average, reviews };
+}
+
+app.get("/api/productos/:id/resenas", async (req, res) => {
+  const productId = parsearIdProductoResena(req, res);
+  if (productId === null) return;
+
   try {
-    const clientId = Number(req.body?.clientId);
-    const productOrService = String(req.body?.productOrService || "").trim();
-    const rating = String(req.body?.rating || "").trim();
-    const comment = String(req.body?.comment || "").trim();
-    const validRatings = ["5 estrellas", "4 estrellas", "3 estrellas"];
-    const errors = {};
-    if (!Number.isSafeInteger(clientId) || clientId <= 0) {
-      errors.clientId = "Selecciona un cliente válido.";
-    }
-    if (productOrService.length < 3 || productOrService.length > 100) {
-      errors.productOrService = "El producto o servicio debe tener entre 3 y 100 caracteres.";
-    }
-    if (!validRatings.includes(rating)) {
-      errors.rating = "Selecciona una calificación válida.";
-    }
-    if (comment.length < 5 || comment.length > 300) {
-      errors.comment = "El comentario debe tener entre 5 y 300 caracteres.";
-    }
-    if (Object.keys(errors).length) {
-      return res.status(400).json({
-        ok: false,
-        message: "Revisa los datos obligatorios de la reseña.",
-        errors,
-      });
+    const data = await consultarResenasProducto(productId, obtenerUsuarioSesionOpcional(req));
+    return res.json({ ok: true, ...data });
+  } catch (error) {
+    console.error("Error al consultar reseñas:", error.message);
+    return res.status(500).json({ ok: false, message: "No se pudieron cargar las reseñas." });
+  }
+});
+
+// Crea o actualiza la reseña del usuario en sesión (una por usuario y producto).
+app.put("/api/productos/:id/resenas", requireUserSession, async (req, res) => {
+  const productId = parsearIdProductoResena(req, res);
+  if (productId === null) return;
+
+  const rating = Number(req.body?.rating);
+  const comment = String(req.body?.comment || "").trim();
+  const errors = {};
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    errors.rating = "Selecciona una calificación de 1 a 5 estrellas.";
+  }
+  if (comment.length < 5 || comment.length > 300) {
+    errors.comment = "El comentario debe tener entre 5 y 300 caracteres.";
+  }
+  if (Object.keys(errors).length) {
+    return res.status(400).json({ ok: false, message: "Revisa los datos de tu reseña.", errors });
+  }
+
+  try {
+    const [products] = await pool.query(
+      "SELECT id_producto FROM producto WHERE id_producto = ? AND estado = 'ACTIVO'",
+      [productId],
+    );
+    if (!products.length) {
+      return res
+        .status(404)
+        .json({ ok: false, message: "El producto no existe o no está disponible." });
     }
 
-    const [userRows] = await pool.query(
-      `SELECT u.id_usuario
-       FROM usuario u
-       INNER JOIN rol r ON r.id_rol = u.id_rol
-       WHERE u.id_usuario = ? AND u.estado = 'ACTIVO' AND r.nombre_rol = 'Cliente'
+    const [purchases] = await pool.query(
+      `SELECT 1
+       FROM venta v
+       INNER JOIN detalle_venta dv ON dv.id_venta = v.id_venta
+       WHERE v.id_usuario = ? AND dv.id_producto = ? AND v.estado = 'PAGADA'
        LIMIT 1`,
-      [clientId],
+      [req.userId, productId],
     );
-    if (!userRows.length) {
-      return res.status(404).json({
-        ok: false,
-        message: "El cliente seleccionado no está activo o ya no existe.",
-        errors: { clientId: "Selecciona un cliente activo." },
-      });
-    }
-    const mensaje = `[${rating}] ${productOrService}: ${comment}`;
+    const verified = purchases.length > 0;
 
     const [result] = await pool.query(
-      `INSERT INTO sugerencia (mensaje, id_usuario, fecha_envio) VALUES (?, ?, NOW())`,
-      [mensaje, userRows[0].id_usuario],
+      `INSERT INTO resenas (id_usuario, id_producto, calificacion, comentario, compra_verificada)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+         calificacion = VALUES(calificacion),
+         comentario = VALUES(comentario),
+         compra_verificada = VALUES(compra_verificada),
+         fecha_creacion = CURRENT_TIMESTAMP`,
+      [req.userId, productId, rating, comment, verified],
     );
 
-    return res.status(201).json({
+    const data = await consultarResenasProducto(productId, req.userId);
+    // affectedRows: 1 = insertada, 2 = actualizada. Editar no reactiva una reseña suspendida.
+    const updated = result.affectedRows === 2;
+    const ownSuspended = data.reviews.some((review) => review.mine && review.suspended);
+    return res.status(updated ? 200 : 201).json({
       ok: true,
-      message: "Reseña registrada en la base de datos.",
-      id: result.insertId,
+      message: ownSuspended
+        ? "Tu reseña se guardó, pero sigue suspendida por moderación y no es pública."
+        : updated
+          ? "Tu reseña se actualizó."
+          : "¡Gracias! Tu reseña fue publicada.",
+      ...data,
     });
   } catch (error) {
-    console.error("Error al crear reseña:", error.message);
-    return res.status(500).json({ ok: false, message: "No se pudo registrar la reseña." });
+    console.error("Error al guardar reseña:", error.message);
+    return res.status(500).json({ ok: false, message: "No se pudo guardar tu reseña." });
+  }
+});
+
+// Moderación: el admin suspende o reactiva una reseña (no se eliminan).
+app.patch("/api/admin/resenas/:id/estado", requireAdmin, async (req, res) => {
+  const reviewId = Number(req.params.id);
+  const status = String(req.body?.status || "");
+  if (!Number.isSafeInteger(reviewId) || reviewId <= 0) {
+    return res.status(400).json({ ok: false, message: "ID de reseña inválido." });
+  }
+  if (!["ACTIVO", "SUSPENDIDO"].includes(status)) {
+    return res.status(400).json({ ok: false, message: "Estado de reseña inválido." });
+  }
+
+  try {
+    await ensureReviewStatusSchema();
+    const [result] = await pool.query(
+      "UPDATE resenas SET estado = ? WHERE id_resenas = ?",
+      [status, reviewId],
+    );
+    if (!result.affectedRows) {
+      return res.status(404).json({ ok: false, message: "Reseña no encontrada." });
+    }
+    return res.json({
+      ok: true,
+      message: status === "SUSPENDIDO" ? "Reseña suspendida." : "Reseña reactivada.",
+    });
+  } catch (error) {
+    console.error("Error cambiando estado de la reseña:", error.message);
+    return res.status(500).json({ ok: false, message: "No se pudo cambiar el estado de la reseña." });
   }
 });
 
@@ -6057,7 +6191,10 @@ app.delete("/api/admin/:recurso/:id", requireAdmin, async (req, res) => {
       }
       await pool.query("UPDATE venta SET estado = 'ANULADA' WHERE id_venta = ?", [numId]);
     } else if (recurso === "resenas") {
-      await pool.query("DELETE FROM sugerencia WHERE id_sugerencia = ?", [numId]);
+      return res.status(405).json({
+        ok: false,
+        message: "Las reseñas no se eliminan; suspéndelas desde el panel.",
+      });
     } else if (recurso === "productos") {
       await pool.query("UPDATE producto SET estado = 'INACTIVO' WHERE id_producto = ?", [numId]);
     }
@@ -6266,11 +6403,21 @@ app.get("/api/admin/backups/:filename/download", requireAdmin, async (req, res) 
   }
 });
 
+// Solo una restauración a la vez: dos en paralelo se pisarían las tablas.
+let restoreInProgress = false;
+
 app.post("/api/admin/backups/:filename/restore", requireAdmin, async (req, res) => {
   const filename = req.params.filename;
   if (!isSafeBackupFilename(filename)) {
     return res.status(400).json({ ok: false, message: "Nombre de respaldo inválido." });
   }
+  if (restoreInProgress) {
+    return res.status(409).json({
+      ok: false,
+      message: "Ya hay una restauración en curso. Espera a que termine.",
+    });
+  }
+  restoreInProgress = true;
 
   let connection;
   let recoveryBackup;
@@ -6293,7 +6440,6 @@ app.post("/api/admin/backups/:filename/restore", requireAdmin, async (req, res) 
           for (const table of backup.tables) {
             if (
               table.name !== BACKUP_TABLE &&
-              table.name !== LEGACY_BACKUP_TABLE &&
               !recoveryTableNames.has(table.name)
             ) {
               await connection.query(`DROP TABLE IF EXISTS ${quoteIdentifier(table.name)}`);
@@ -6344,6 +6490,7 @@ app.post("/api/admin/backups/:filename/restore", requireAdmin, async (req, res) 
     });
   } finally {
     if (connection) connection.release();
+    restoreInProgress = false;
   }
 });
 

@@ -574,6 +574,31 @@ body {
   gap: 3px;
 }
 
+/* Estrellas según el promedio real de reseñas: las vacías van en gris */
+.estrellas-calificacion {
+  letter-spacing: 1px;
+}
+
+.estrellas-calificacion .estrellas-llenas {
+  color: var(--yellow);
+}
+
+.estrellas-calificacion .estrellas-vacias {
+  color: #d5dbe5;
+}
+
+body.a11y-mode-dark-mode .estrellas-calificacion .estrellas-vacias {
+  color: #334155;
+}
+
+body.a11y-mode-high-contrast .estrellas-calificacion .estrellas-llenas {
+  color: #ffff00 !important;
+}
+
+body.a11y-mode-high-contrast .estrellas-calificacion .estrellas-vacias {
+  color: #6b6b6b !important;
+}
+
 .resenas {
   color: var(--text-muted);
   font-size: 11px;

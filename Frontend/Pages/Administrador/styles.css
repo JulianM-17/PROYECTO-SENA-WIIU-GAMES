@@ -1365,7 +1365,7 @@ body {
 
 .caja-modal.modal-dos-columnas .campo-grupo textarea {
   min-height: 84px;
-  resize: vertical;
+  resize: none;
 }
 
 .caja-modal.modal-dos-columnas .campo-grupo:has(textarea) {
@@ -1393,7 +1393,7 @@ body {
 
 .caja-modal.modal-inventario .campo-grupo textarea {
   min-height: 90px;
-  resize: vertical;
+  resize: none;
 }
 
 .cabecera-modal {
@@ -1453,6 +1453,15 @@ body {
   border-radius: 6px;
   font-size: 13px;
   outline: none;
+}
+
+.campo-grupo textarea {
+  width: 100%;
+  min-height: 84px;
+  box-sizing: border-box;
+  resize: none;
+  overflow-y: auto;
+  font-family: inherit;
 }
 
 .campo-telefono {
@@ -1773,7 +1782,7 @@ body {
 
 .campo-edicion-detalle textarea {
   min-height: 100px;
-  resize: vertical;
+  resize: none;
 }
 
 .pie-modal-detalle {

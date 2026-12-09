@@ -453,7 +453,7 @@ body.a11y-mode-high-contrast div:not(.tag):not(.zip-brand):not(.insignia-descuen
 }
 
 /* Enlaces */
-body.a11y-mode-high-contrast a:not(#a11y-trigger-btn):not(#a11y-menu a):not(.btn-iniciar):not(.btn-registrar):not(.boton-submit):not(.btn-accion):not(.btn-agendar):not(.btn-añadir):not(.buy):not(.save):not(.btn-demo):not(.btn-pago-amarillo):not(.btn-pago-naranja):not(.btn-pago-blanco):not(.btn-primario):not(.btn-secundario):not(.btn-primary):not(.btn-secondary):not(.boton-enviar):not(.btn-modal-aceptar):not(.btn-modal-cancelar):not(.btn-agendar-porque):not(.btn-reservar):not(.hero-btn):not(.btn):not(.avatar-sesion) {
+body.a11y-mode-high-contrast a:not(#a11y-trigger-btn):not(#a11y-menu a):not(.btn-iniciar):not(.btn-registrar):not(.boton-submit):not(.btn-accion):not(.btn-agendar):not(.btn-añadir):not(.buy):not(.save):not(.btn-demo):not(.btn-pago-amarillo):not(.btn-pago-naranja):not(.btn-pago-blanco):not(.btn-primario):not(.btn-secundario):not(.btn-primary):not(.btn-secondary):not(.boton-enviar):not(.btn-modal-aceptar):not(.btn-modal-cancelar):not(.btn-agendar-porque):not(.btn-reservar):not(.hero-btn):not(.btn):not(.avatar-sesion):not(.enlace-olvido) {
   color: #ffff00 !important;
   text-decoration: underline !important;
 }

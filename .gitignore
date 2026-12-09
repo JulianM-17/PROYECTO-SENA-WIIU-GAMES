@@ -1,1 +1,3 @@
 Backend/.env
+# Respaldos completos de la BD (usuarios, correos, hashes de contraseñas): no se suben al repo
+Backend/backups/

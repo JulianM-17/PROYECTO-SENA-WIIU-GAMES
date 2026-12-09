@@ -374,6 +374,7 @@ CREATE TABLE resenas (
     calificacion TINYINT NOT NULL CHECK (calificacion BETWEEN 1 AND 5),
     comentario VARCHAR(300),
     compra_verificada BOOLEAN DEFAULT FALSE,
+    estado ENUM('ACTIVO', 'SUSPENDIDO') NOT NULL DEFAULT 'ACTIVO',
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_usuario_producto (id_usuario, id_producto)
 );

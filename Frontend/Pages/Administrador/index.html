@@ -697,9 +697,8 @@
         <div class="cabecera-modulo">
           <div>
             <h2>Reseñas y Calificaciones de Clientes</h2>
-            <p>Supervisa las calificaciones y opiniones dejadas por los usuarios en la tienda.</p>
+            <p>Supervisa las calificaciones y opiniones que los clientes dejan en las páginas de producto.</p>
           </div>
-          <button class="boton-amarillo" onclick="abrirModal('resenas')">+ Moderar Reseñas</button>
         </div>
 
 <div class="fila-tarjetas">
@@ -712,8 +711,8 @@
             <h2 id="resPromedio">0.0 ★</h2>
           </div>
           <div class="tarjeta-resumen">
-            <span>Pendientes por Moderar</span>
-            <h2 id="resPendientes">0</h2>
+            <span>Compras Verificadas</span>
+            <h2 id="resVerificadas">0</h2>
           </div>
         </div>
 
@@ -722,9 +721,11 @@
             <input type="text" class="input-filtro" placeholder="Buscar reseña por cliente o producto..." oninput="filtrarTabla('tablaResenasBody', this.value)">
             <select class="select-filtro" onchange="filtrarEstadoTabla('tablaResenasBody', this.value, 3)">
               <option value="">Todas las estrellas</option>
-              <option value="5 estrellas">5 Estrellas</option>
-              <option value="4 estrellas">4 Estrellas</option>
-              <option value="3 estrellas">3 Estrellas</option>
+              <option value="(5)">5 Estrellas</option>
+              <option value="(4)">4 Estrellas</option>
+              <option value="(3)">3 Estrellas</option>
+              <option value="(2)">2 Estrellas</option>
+              <option value="(1)">1 Estrella</option>
             </select>
           </div>
 
@@ -734,16 +735,17 @@
               <tr>
                 <th>ID</th>
                 <th>Cliente</th>
-                <th>Producto / Servicio</th>
+                <th>Producto</th>
                 <th>Estrellas</th>
                 <th>Comentario</th>
                 <th>Fecha</th>
+                <th>Estado</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody id="tablaResenasBody">
               <tr>
-                <td colspan="7" class="texto-vacio">No hay reseñas registradas en la base de datos</td>
+                <td colspan="8" class="texto-vacio">No hay reseñas registradas en la base de datos</td>
               </tr>
             </tbody>
             </table>

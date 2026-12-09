@@ -20,6 +20,7 @@ async function initializeProduct() {
   updateProductHeader(product);
   renderProductSections(product, products);
   configureCartButton(product);
+  initializeReviews(product);
 }
 
 function readProducts() {
@@ -377,6 +378,247 @@ function configureCartButton(product) {
       button.disabled = Number.isFinite(stock) && stock <= 0;
     }, 1400);
   });
+}
+
+// ---------- RESEÑAS ----------
+const REVIEWS_API = "http://localhost:3000/api/productos";
+
+function readSessionUser() {
+  try {
+    const user = JSON.parse(sessionStorage.getItem("wiiu_usuario_activo") || "null");
+    return user?.token ? user : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function clearExpiredSession() {
+  sessionStorage.removeItem("wiiu_usuario_activo");
+  sessionStorage.removeItem("sessionToken");
+}
+
+function starsText(rating) {
+  const value = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+  return "★".repeat(value) + "☆".repeat(5 - value);
+}
+
+function reviewsLabel(count) {
+  return count === 1 ? "1 reseña" : `${count} reseñas`;
+}
+
+function initializeReviews(product) {
+  const section = document.getElementById("resenas-producto");
+  const productId = Number(product?.id);
+  if (!section) return;
+
+  // El producto de respaldo ("demo") no existe en la base de datos.
+  if (!Number.isSafeInteger(productId) || productId <= 0) {
+    section.hidden = true;
+    return;
+  }
+
+  const form = document.getElementById("form-resena");
+  const loginPrompt = document.getElementById("resena-login");
+  const loginLink = document.getElementById("enlace-login-resena");
+  const comment = document.getElementById("comentario-resena");
+  const counter = document.getElementById("contador-resena");
+  const status = document.getElementById("estado-resena");
+  const submitButton = document.getElementById("btn-publicar-resena");
+  const ratingError = document.getElementById("error-calificacion");
+  const commentError = document.getElementById("error-comentario");
+
+  if (loginLink) {
+    const loginUrl = new URL("Login.html", window.location.href);
+    loginUrl.searchParams.set("returnTo", "Product.html");
+    loginUrl.searchParams.set("productId", String(productId));
+    loginLink.href = loginUrl.href;
+  }
+
+  const showFormForSession = () => {
+    const hasSession = Boolean(readSessionUser());
+    form.hidden = !hasSession;
+    loginPrompt.hidden = hasSession;
+  };
+
+  const updateCounter = () => {
+    counter.textContent = String(comment.value.length);
+  };
+
+  const fillOwnReview = (reviews) => {
+    const own = reviews.find((review) => review.mine);
+    if (!own) return;
+    const radio = form.querySelector(`input[name="calificacion"][value="${own.rating}"]`);
+    if (radio) radio.checked = true;
+    comment.value = own.comment;
+    updateCounter();
+    setText("#titulo-form-resena", "Edita tu reseña");
+    submitButton.textContent = "Actualizar reseña";
+  };
+
+  const renderReviews = (data) => {
+    const count = Number(data?.count) || 0;
+    const average = Number(data?.average) || 0;
+    const reviews = Array.isArray(data?.reviews) ? data.reviews : [];
+
+    setText("#resenas-promedio", average.toFixed(1));
+    setText("#resenas-promedio-estrellas", starsText(average));
+    setText("#resenas-total", count ? `Basado en ${reviewsLabel(count)}` : "Sin reseñas todavía");
+
+    const summaryLink = document.getElementById("enlace-resumen-resenas");
+    if (summaryLink) {
+      summaryLink.dataset.estrellas = starsText(average);
+      summaryLink.textContent = count
+        ? `${average.toFixed(1)} (${reviewsLabel(count)})`
+        : "Sin reseñas todavía";
+    }
+
+    const list = document.getElementById("lista-resenas");
+    list.replaceChildren();
+    if (!reviews.length) {
+      const empty = document.createElement("li");
+      empty.className = "resena-vacia";
+      empty.textContent = "Este producto aún no tiene reseñas. ¡Sé el primero en opinar!";
+      list.append(empty);
+      return;
+    }
+
+    reviews.forEach((review) => {
+      const item = document.createElement("li");
+      item.className = "tarjeta-resena";
+      if (review.mine) item.classList.add("propia");
+
+      const header = document.createElement("div");
+      header.className = "cabecera-resena";
+
+      const author = document.createElement("strong");
+      author.className = "autor-resena";
+      author.textContent = review.mine ? `${review.author} (tú)` : review.author;
+
+      const stars = document.createElement("span");
+      stars.className = "estrellas-fijas";
+      stars.textContent = starsText(review.rating);
+      stars.setAttribute("aria-label", `${review.rating} de 5 estrellas`);
+
+      header.append(author, stars);
+      if (review.verified) {
+        const badge = document.createElement("span");
+        badge.className = "insignia-verificada";
+        badge.textContent = "✔ Compra verificada";
+        header.append(badge);
+      }
+      if (review.suspended) {
+        item.classList.add("suspendida");
+        const suspendedBadge = document.createElement("span");
+        suspendedBadge.className = "insignia-suspendida";
+        suspendedBadge.textContent = "Suspendida por moderación · solo tú la ves";
+        header.append(suspendedBadge);
+      }
+
+      const text = document.createElement("p");
+      text.className = "texto-resena";
+      text.textContent = review.comment;
+
+      const date = document.createElement("time");
+      date.className = "fecha-resena";
+      date.dateTime = review.date || "";
+      date.textContent = review.date || "";
+
+      item.append(header, text, date);
+      list.append(item);
+    });
+  };
+
+  const loadReviews = async () => {
+    const session = readSessionUser();
+    try {
+      const response = await fetch(`${REVIEWS_API}/${productId}/resenas`, {
+        headers: session ? { Authorization: `Bearer ${session.token}` } : {},
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.message || "Error al cargar reseñas");
+      renderReviews(data);
+      fillOwnReview(data.reviews || []);
+    } catch (error) {
+      console.error("No se pudieron cargar las reseñas:", error);
+      const list = document.getElementById("lista-resenas");
+      list.innerHTML = '<li class="resena-vacia">No se pudieron cargar las reseñas en este momento.</li>';
+    }
+  };
+
+  comment.addEventListener("input", () => {
+    updateCounter();
+    commentError.textContent = "";
+    comment.classList.remove("campo-invalido");
+  });
+  form.addEventListener("change", (event) => {
+    if (event.target.name === "calificacion") ratingError.textContent = "";
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    status.textContent = "";
+    status.classList.remove("error", "exito");
+
+    const rating = Number(form.querySelector('input[name="calificacion"]:checked')?.value);
+    const text = comment.value.trim();
+    let hasErrors = false;
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      ratingError.textContent = "Selecciona de 1 a 5 estrellas.";
+      hasErrors = true;
+    }
+    if (text.length < 5 || text.length > 300) {
+      commentError.textContent = "El comentario debe tener entre 5 y 300 caracteres.";
+      comment.classList.add("campo-invalido");
+      hasErrors = true;
+    }
+    if (hasErrors) return;
+
+    const session = readSessionUser();
+    if (!session) {
+      showFormForSession();
+      return;
+    }
+
+    submitButton.disabled = true;
+    try {
+      const response = await fetch(`${REVIEWS_API}/${productId}/resenas`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.token}`,
+        },
+        body: JSON.stringify({ rating, comment: text }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (response.status === 401) {
+        clearExpiredSession();
+        showFormForSession();
+        return;
+      }
+      if (!response.ok || !data.ok) {
+        if (data.errors?.rating) ratingError.textContent = data.errors.rating;
+        if (data.errors?.comment) commentError.textContent = data.errors.comment;
+        throw new Error(data.message || "No se pudo guardar tu reseña.");
+      }
+
+      renderReviews(data);
+      fillOwnReview(data.reviews || []);
+      status.textContent = data.message;
+      status.classList.add("exito");
+    } catch (error) {
+      status.textContent =
+        error instanceof TypeError
+          ? "No hay conexión con el servidor. Intenta de nuevo."
+          : error.message || "No se pudo guardar tu reseña.";
+      status.classList.add("error");
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  showFormForSession();
+  loadReviews();
 }
 
 function setText(selector, value) {
