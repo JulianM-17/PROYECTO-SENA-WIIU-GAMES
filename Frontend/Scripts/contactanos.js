@@ -83,6 +83,22 @@
               <p>3046616081</p>
             </div>
             <div class="info-card">
+              <h4>WHATSAPP:</h4>
+              <a
+                href="https://wa.me/573206382798?text=Hola%2C%20quiero%20hacer%20una%20consulta"
+                class="whatsapp-contactanos"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Escribir por WhatsApp al +57 320 638 2798"
+              >
+                <svg class="whatsapp-icono" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.7a8.5 8.5 0 1 1 16.1-4Z" />
+                  <path d="M9 8.5c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4 0 .6l-.6.7c-.2.2-.2.3-.1.5.5.9 1.2 1.6 2.1 2.1.2.1.3.1.5-.1l.7-.8c.2-.2.4-.2.6-.1l1.8.8c.3.1.4.3.4.5 0 .3-.2 1.2-.7 1.6-.5.5-1.2.7-1.9.6-1.1-.2-2.5-.8-4-2.2-1.2-1.1-2-2.5-2.2-3.5-.2-.9 0-1.7.5-2.2.3-.3.7-.4 1-.4Z" />
+                </svg>
+                <span>+57 320 638 2798</span>
+              </a>
+            </div>
+            <div class="info-card">
               <h4>HORARIOS:</h4>
               <p>
                 Lunes-Sabado: 8:00 a.m. – 12:30 p.m. 2:00–7:00 p.m.
