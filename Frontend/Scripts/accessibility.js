@@ -63,6 +63,10 @@
       if (legacyMode === "large-text") defaults["large-text"] = true;
       if (legacyMode === "high-contrast") defaults["high-contrast"] = true;
       if (legacyMode === "grayscale") defaults.grayscale = true;
+      const savedScale = Number(saved["large-text-scale"]);
+      if (Number.isFinite(savedScale) && savedScale === 100) {
+        defaults["large-text"] = false;
+      }
       return {
         ...defaults,
         ...Object.fromEntries(
@@ -78,7 +82,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       const scale = Number(saved["large-text-scale"]);
-      if (Number.isFinite(scale) && scale >= 80 && scale <= 150) return scale;
+      if (Number.isFinite(scale) && scale >= 100 && scale <= 150) return scale;
 
       const legacyMode = localStorage.getItem("wiiu_a11y_active_mode");
       if (saved["large-text"] === true || legacyMode === "large-text") return 115;
@@ -138,7 +142,7 @@
       slider.setAttribute("aria-valuetext", `${scale} por ciento`);
       slider.style.setProperty(
         "--a11y-range-progress",
-        `${((scale - 80) / 70) * 100}%`,
+        `${((scale - 100) / 50) * 100}%`,
       );
     }
   }
@@ -158,6 +162,7 @@
       (element) =>
         element instanceof HTMLElement &&
         !element.closest("#a11y-trigger-btn") &&
+        !element.closest("#a11y-menu") &&
         !element.matches("script, style, noscript, template") &&
         hasDirectText(element) &&
         !largeTextElements.has(element),
@@ -262,7 +267,7 @@
       slider.value = "100";
       slider.style.setProperty(
         "--a11y-range-progress",
-        `${((100 - 80) / 70) * 100}%`,
+        "0%",
       );
       updateTextSizeLabel(100);
     }
@@ -300,7 +305,7 @@
             id="a11y-text-size-range"
             class="a11y-text-size-range"
             type="range"
-            min="80"
+            min="100"
             max="150"
             step="5"
             value="${largeTextScale}"
@@ -344,7 +349,7 @@
     if (textSizeSlider) {
       textSizeSlider.style.setProperty(
         "--a11y-range-progress",
-        `${((largeTextScale - 80) / 70) * 100}%`,
+        `${((largeTextScale - 100) / 50) * 100}%`,
       );
       textSizeSlider.addEventListener("input", (event) => {
         const scale = Number(event.target.value);
@@ -352,7 +357,7 @@
         preferences["large-text"] = scale !== 100;
         textSizeSlider.style.setProperty(
           "--a11y-range-progress",
-          `${((scale - 80) / 70) * 100}%`,
+          `${((scale - 100) / 50) * 100}%`,
         );
         textSizeSlider.setAttribute("aria-valuetext", `${scale} por ciento`);
         updateTextSizeLabel(scale);

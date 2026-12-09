@@ -226,7 +226,7 @@ body,
 }
 
 .a11y-text-size-range {
-  --a11y-range-progress: 28.57%;
+  --a11y-range-progress: 0%;
   width: 100% !important;
   height: 16px !important;
   margin: 0 !important;
