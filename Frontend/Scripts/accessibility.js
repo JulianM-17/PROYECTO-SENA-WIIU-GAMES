@@ -163,8 +163,17 @@
         element instanceof HTMLElement &&
         !element.closest("#a11y-trigger-btn") &&
         !element.closest("#a11y-menu") &&
-        !element.matches(".boton-amarillo") &&
-        !element.closest(".boton-amarillo") &&
+        !element.closest("button, input, select, textarea") &&
+        !element.matches("button, input, select, textarea") &&
+        !element.closest(
+          ".celda-cantidad-wrapper, .celda-acciones, .botones-inferiores-izq, .grupo-btn-izq, .panel-descuento",
+        ) &&
+        !element.matches(
+          ".boton-amarillo, .btn-linea, .btn-negro, .btn-negro-secundario, .btn-pago-amarillo, .btn-pago-naranja, .btn-pago-blanco, .btn-aplicar-descuento, .btn-quitar-descuento",
+        ) &&
+        !element.closest(
+          ".boton-amarillo, .btn-linea, .btn-negro, .btn-negro-secundario, .btn-pago-amarillo, .btn-pago-naranja, .btn-pago-blanco, .btn-aplicar-descuento, .btn-quitar-descuento",
+        ) &&
         !element.matches("script, style, noscript, template") &&
         hasDirectText(element) &&
         !largeTextElements.has(element),
