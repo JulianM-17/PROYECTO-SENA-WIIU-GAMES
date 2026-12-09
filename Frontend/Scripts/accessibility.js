@@ -163,6 +163,8 @@
         element instanceof HTMLElement &&
         !element.closest("#a11y-trigger-btn") &&
         !element.closest("#a11y-menu") &&
+        !element.matches(".boton-amarillo") &&
+        !element.closest(".boton-amarillo") &&
         !element.matches("script, style, noscript, template") &&
         hasDirectText(element) &&
         !largeTextElements.has(element),
@@ -177,10 +179,17 @@
     snapshots.forEach(
       ({ element, fontSize, inlineFontSize, inlinePriority }) => {
         if (!Number.isFinite(fontSize)) return;
+        const tagName = element.tagName.toLowerCase();
+        const isHeading = /^h[1-6]$/.test(tagName);
+        const maximumFontSize = isHeading ? 48 : 36;
+        const scaledFontSize = Math.min(
+          fontSize * (largeTextScale / 100),
+          maximumFontSize,
+        );
         largeTextElements.set(element, { inlineFontSize, inlinePriority });
         element.style.setProperty(
           "font-size",
-          `${fontSize * (largeTextScale / 100)}px`,
+          `${scaledFontSize}px`,
           "important",
         );
       },

@@ -1955,10 +1955,9 @@ body.a11y-mode-underline-links #a11y-menu .a11y-reset-btn {
 body.a11y-mode-reduced-motion *,
 body.a11y-mode-reduced-motion *::before,
 body.a11y-mode-reduced-motion *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
+  animation: none !important;
+  transition: none !important;
   scroll-behavior: auto !important;
-  transition-duration: 0.01ms !important;
 }
 
 html.a11y-mode-reduced-motion {
@@ -1969,9 +1968,8 @@ body.a11y-mode-reduced-motion #a11y-menu,
 body.a11y-mode-reduced-motion #a11y-menu *,
 body.a11y-mode-reduced-motion #a11y-trigger-btn,
 body.a11y-mode-reduced-motion #a11y-trigger-btn * {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  animation: none !important;
+  transition: none !important;
 }
 
 /* =====================================================
@@ -2850,6 +2848,82 @@ body.a11y-mode-large-text .confirmacion-sesion-acciones {
 body.a11y-mode-large-text .detalle-pedido-tabla {
   min-width: 0 !important;
   white-space: normal !important;
+}
+
+/* Texto grande: permite que los contenedores administrativos crezcan sin ocultar contenido. */
+body.a11y-mode-large-text {
+  min-width: 320px;
+  overflow-x: hidden;
+}
+
+body.a11y-mode-large-text main,
+body.a11y-mode-large-text .contenido-principal,
+body.a11y-mode-large-text .panel-contenedor,
+body.a11y-mode-large-text .panel-empleado,
+body.a11y-mode-large-text .panel-contenido,
+body.a11y-mode-large-text .contenido-panel,
+body.a11y-mode-large-text .tarjeta,
+body.a11y-mode-large-text .tarjeta-metrica,
+body.a11y-mode-large-text .tarjeta-estadistica,
+body.a11y-mode-large-text .seccion-contenido,
+body.a11y-mode-large-text .contenedor-principal {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+body.a11y-mode-large-text h1,
+body.a11y-mode-large-text h2,
+body.a11y-mode-large-text h3,
+body.a11y-mode-large-text h4,
+body.a11y-mode-large-text p,
+body.a11y-mode-large-text label,
+body.a11y-mode-large-text td,
+body.a11y-mode-large-text th,
+body.a11y-mode-large-text button,
+body.a11y-mode-large-text a {
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  white-space: normal !important;
+}
+
+body.a11y-mode-large-text .cabecera-modulo {
+  min-width: 0 !important;
+  flex-wrap: wrap !important;
+  align-items: flex-start !important;
+  gap: 12px !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+body.a11y-mode-large-text .cabecera-modulo > div {
+  min-width: min(280px, 100%) !important;
+  flex: 1 1 280px !important;
+}
+
+body.a11y-mode-large-text .cabecera-modulo .boton-amarillo,
+body.a11y-mode-large-text .cabecera-modulo button {
+  width: fit-content !important;
+  max-width: fit-content !important;
+  flex: 0 0 auto !important;
+  align-self: flex-start !important;
+  margin-left: auto !important;
+  padding: 10px 18px !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  min-height: 44px !important;
+  height: auto !important;
+  text-align: center !important;
+}
+
+body.a11y-mode-large-text .fila-tarjetas {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)) !important;
+  height: auto !important;
+  overflow: visible !important;
 }
 
 /* Mantiene legibles los estados de stock al combinar alto contraste con otros modos. */
