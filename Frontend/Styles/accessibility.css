@@ -1960,6 +1960,14 @@ body.a11y-mode-reduced-motion *::after {
   scroll-behavior: auto !important;
 }
 
+body.a11y-mode-reduced-motion .hero-slide.active .hero-badge,
+body.a11y-mode-reduced-motion .hero-slide.active .hero-title,
+body.a11y-mode-reduced-motion .hero-slide.active .hero-subtitle,
+body.a11y-mode-reduced-motion .hero-slide.active .hero-actions {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 html.a11y-mode-reduced-motion {
   scroll-behavior: auto !important;
 }
