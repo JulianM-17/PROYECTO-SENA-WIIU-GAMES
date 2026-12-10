@@ -4259,7 +4259,6 @@ async function cambiarEstadoProductoAdmin(id, status) {
   });
 }
 
-<<<<<<< Updated upstream
 function cambiarEstadoResenaAdmin(id, status) {
   if (!['ACTIVO', 'SUSPENDIDO'].includes(status)) {
     mostrarToast('error', 'El estado de la reseña no es válido.');
@@ -4298,15 +4297,11 @@ function cambiarEstadoResenaAdmin(id, status) {
   });
 }
 
-function suspenderDescuentoAdmin(id) {
-  if (!confirm('¿Suspender este descuento? El registro se conservará en la base de datos.')) return;
-=======
 async function suspenderDescuentoAdmin(id) {
   if (!(await window.mostrarConfirmacion(
     '¿Suspender este descuento? El registro se conservará en la base de datos.',
     { titulo: 'Suspender descuento', textoConfirmar: 'Sí, suspender' }
   ))) return;
->>>>>>> Stashed changes
 
   fetch(API_BASE + '/api/admin/descuentos/' + encodeURIComponent(id), {
     method: 'DELETE',
@@ -4785,25 +4780,18 @@ function descargarBackup(filename) {
     });
 }
 
-<<<<<<< Updated upstream
-function restaurarBackup(filename) {
-  if (!window.confirm(
+async function restaurarBackup(filename) {
+  if (!(await window.mostrarConfirmacion(
     'Esto reemplazará los datos actuales por los del respaldo ' + filename + '.\n\n' +
     'Antes de restaurar se guardará automáticamente una copia del estado actual ' +
-    '(aparecerá como "Antes de restaurar") por si necesitas deshacerlo. ¿Deseas continuar?'
-  )) return;
+    '(aparecerá como "Antes de restaurar") por si necesitas deshacerlo. ¿Deseas continuar?',
+    { titulo: 'Restaurar respaldo', textoConfirmar: 'Sí, restaurar' }
+  ))) return;
 
   // Evita lanzar dos restauraciones seguidas mientras la primera está en curso.
   var botonesBackup = document.querySelectorAll('#tablaBackupsBody .boton-backup');
   botonesBackup.forEach(function(boton) { boton.disabled = true; });
   mostrarToast('info', 'Restaurando respaldo, no cierres esta página...');
-=======
-async function restaurarBackup(filename) {
-  if (!(await window.mostrarConfirmacion(
-    'Esto reemplazará las tablas respaldadas por el contenido del archivo. ¿Deseas continuar?',
-    { titulo: 'Restaurar respaldo', textoConfirmar: 'Sí, restaurar' }
-  ))) return;
->>>>>>> Stashed changes
 
   fetch(API_BASE + '/api/admin/backups/' + encodeURIComponent(filename) + '/restore', {
     method: 'POST',

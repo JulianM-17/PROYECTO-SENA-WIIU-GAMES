@@ -14,12 +14,8 @@
   let isMenuOpen = false;
   const largeTextElements = new Map();
   let largeTextObserver = null;
-<<<<<<< Updated upstream
   let largeTextScale = loadLargeTextScale();
-=======
   let confirmationDialogCount = 0;
-  const LARGE_TEXT_SCALE = 1.15;
->>>>>>> Stashed changes
 
   function mostrarDialogoPersonalizado({
     titulo,
