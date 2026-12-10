@@ -195,7 +195,11 @@
           fontSize * (largeTextScale / 100),
           maximumFontSize,
         );
-        largeTextElements.set(element, { inlineFontSize, inlinePriority });
+        largeTextElements.set(element, {
+          baseFontSize: fontSize,
+          inlineFontSize,
+          inlinePriority,
+        });
         element.style.setProperty(
           "font-size",
           `${scaledFontSize}px`,
@@ -205,19 +209,37 @@
     );
   }
 
-  function restoreTextIn(root) {
-    largeTextElements.forEach(({ inlineFontSize, inlinePriority }, element) => {
-      if (element !== root && !root.contains(element)) return;
-      if (inlineFontSize) {
-        element.style.setProperty(
-          "font-size",
-          inlineFontSize,
-          inlinePriority,
-        );
-      } else {
-        element.style.removeProperty("font-size");
-      }
-      largeTextElements.delete(element);
+  function restoreTextIn(root, removeSnapshots = true) {
+    largeTextElements.forEach(
+      ({ inlineFontSize, inlinePriority }, element) => {
+        if (element !== root && !root.contains(element)) return;
+        if (inlineFontSize) {
+          element.style.setProperty(
+            "font-size",
+            inlineFontSize,
+            inlinePriority,
+          );
+        } else {
+          element.style.removeProperty("font-size");
+        }
+        if (removeSnapshots) largeTextElements.delete(element);
+      },
+    );
+  }
+
+  function applyLargeTextScale() {
+    largeTextElements.forEach(({ baseFontSize }, element) => {
+      const isHeading = /^h[1-6]$/i.test(element.tagName);
+      const maximumFontSize = isHeading ? 48 : 36;
+      const scaledFontSize = Math.min(
+        baseFontSize * (largeTextScale / 100),
+        maximumFontSize,
+      );
+      element.style.setProperty(
+        "font-size",
+        `${scaledFontSize}px`,
+        "important",
+      );
     });
   }
 
@@ -233,8 +255,9 @@
   function applyLargeText(enabled, scale = largeTextScale) {
     largeTextScale = scale;
     if (enabled) {
-      restoreTextIn(document.body);
+      restoreTextIn(document.body, false);
       scaleTextIn(document.body);
+      applyLargeTextScale();
       if (!largeTextObserver) {
         largeTextObserver = new MutationObserver((mutations) => {
           mutations.forEach((mutation) => {
