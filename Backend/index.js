@@ -878,6 +878,7 @@ async function obtenerFavoritosUsuario(userId) {
      FROM favorito f
      INNER JOIN producto p ON p.id_producto = f.id_producto
      INNER JOIN categoria c ON c.id_categoria = p.id_categoria
+     INNER JOIN marca m ON m.id_marca = p.id_marca
      LEFT JOIN (
        SELECT i.id_producto, SUM(i.stock) AS stock_total
        FROM inventario i
@@ -888,6 +889,9 @@ async function obtenerFavoritosUsuario(userId) {
        GROUP BY i.id_producto
      ) i ON i.id_producto = p.id_producto
      WHERE f.id_usuario = ?
+       AND p.estado = 'ACTIVO'
+       AND c.estado = 'ACTIVO'
+       AND m.estado = 'ACTIVO'
      ORDER BY f.fecha_agregado DESC, f.id_favorito DESC`,
     [userId],
   );
@@ -916,7 +920,14 @@ app.post("/api/my-favorites", requireUserSession, async (req, res) => {
 
   try {
     const [products] = await pool.query(
-      "SELECT id_producto FROM producto WHERE id_producto = ? AND estado = 'ACTIVO'",
+      `SELECT p.id_producto
+       FROM producto p
+       INNER JOIN categoria c ON c.id_categoria = p.id_categoria
+       INNER JOIN marca m ON m.id_marca = p.id_marca
+       WHERE p.id_producto = ?
+         AND p.estado = 'ACTIVO'
+         AND c.estado = 'ACTIVO'
+         AND m.estado = 'ACTIVO'`,
       [productId],
     );
     if (!products.length) {
@@ -1977,6 +1988,7 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
          p.imagen_2 AS imageUrl2,
          p.imagen_3 AS imageUrl3,
          p.imagen_4 AS imageUrl4,
+         p.color AS color,
          p.descripcion AS description,
          'Original' AS platform,
          m.nombre_marca AS publisher,
@@ -3052,9 +3064,14 @@ app.post("/api/purchases", requireUserSession, async (req, res) => {
       ([leftId], [rightId]) => leftId - rightId,
     )) {
       const [productRows] = await connection.query(
-        `SELECT id_producto, nombre, precio
-         FROM producto
-         WHERE id_producto = ? AND estado = 'ACTIVO'
+        `SELECT p.id_producto, p.nombre, p.precio
+         FROM producto p
+         INNER JOIN categoria c ON c.id_categoria = p.id_categoria
+         INNER JOIN marca m ON m.id_marca = p.id_marca
+         WHERE p.id_producto = ?
+           AND p.estado = 'ACTIVO'
+           AND c.estado = 'ACTIVO'
+           AND m.estado = 'ACTIVO'
          FOR UPDATE`,
         [productId],
       );
@@ -3305,6 +3322,8 @@ app.get("/api/productos", async (req, res) => {
         GROUP BY i.id_producto
       ) i ON p.id_producto = i.id_producto
       WHERE p.estado = 'ACTIVO'
+        AND m.estado = 'ACTIVO'
+        AND c.estado = 'ACTIVO'
       ORDER BY p.nombre
     `);
     res.json(productos);
@@ -3337,6 +3356,215 @@ app.get("/api/marcas", async (req, res) => {
   } catch (error) {
     console.error("Error al obtener marcas:", error.message);
     res.status(500).json({ error: "Error al obtener marcas" });
+  }
+});
+
+const catalogosAdmin = {
+  categorias: {
+    table: "categoria",
+    idColumn: "id_categoria",
+    nameColumn: "nombre_cat",
+    descriptionColumn: "descripcion_cat",
+    maxNameLength: 40,
+    defaultDescription: "Categoría",
+  },
+  marcas: {
+    table: "marca",
+    idColumn: "id_marca",
+    nameColumn: "nombre_marca",
+    descriptionColumn: "descripcion_marca",
+    maxNameLength: 20,
+    defaultDescription: "Marca",
+  },
+};
+
+function obtenerCatalogoAdmin(tipo) {
+  return catalogosAdmin[tipo] || null;
+}
+
+app.get("/api/admin/catalogos", requireAdmin, async (req, res) => {
+  try {
+    const [categorias] = await pool.query(
+      `SELECT id_categoria, nombre_cat, descripcion_cat, estado
+       FROM categoria ORDER BY nombre_cat`,
+    );
+    const [marcas] = await pool.query(
+      `SELECT id_marca, nombre_marca, descripcion_marca, estado
+       FROM marca ORDER BY nombre_marca`,
+    );
+    return res.json({ ok: true, categorias, marcas });
+  } catch (error) {
+    console.error("Error al cargar marcas y categorías:", error.message);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudieron cargar las marcas y categorías.",
+    });
+  }
+});
+
+app.post("/api/admin/catalogos/:tipo", requireAdmin, async (req, res) => {
+  const config = obtenerCatalogoAdmin(req.params.tipo);
+  if (!config) {
+    return res.status(404).json({ ok: false, message: "Tipo de catálogo inválido." });
+  }
+
+  const nombre = String(req.body?.nombre || "").trim();
+  const descripcion = String(req.body?.descripcion || "").trim() ||
+    `${config.defaultDescription} ${nombre}`;
+  if (!nombre || nombre.length > config.maxNameLength) {
+    return res.status(400).json({
+      ok: false,
+      message: `El nombre es obligatorio y debe tener máximo ${config.maxNameLength} caracteres.`,
+    });
+  }
+  if (descripcion.length > 100) {
+    return res.status(400).json({
+      ok: false,
+      message: "La descripción debe tener máximo 100 caracteres.",
+    });
+  }
+
+  try {
+    const [duplicados] = await pool.query(
+      `SELECT ${config.idColumn} AS id FROM ${config.table}
+       WHERE LOWER(TRIM(${config.nameColumn})) = LOWER(?) LIMIT 1`,
+      [nombre],
+    );
+    if (duplicados.length) {
+      return res.status(409).json({
+        ok: false,
+        message: "Ya existe una marca o categoría con ese nombre.",
+      });
+    }
+
+    const [result] = await pool.query(
+      `INSERT INTO ${config.table}
+         (${config.nameColumn}, ${config.descriptionColumn}, estado)
+       VALUES (?, ?, 'ACTIVO')`,
+      [nombre, descripcion],
+    );
+    return res.status(201).json({
+      ok: true,
+      id: result.insertId,
+      message: `${config.defaultDescription} creada correctamente.`,
+    });
+  } catch (error) {
+    console.error(`Error al crear ${req.params.tipo}:`, error.message);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudo crear el registro.",
+    });
+  }
+});
+
+app.put("/api/admin/catalogos/:tipo/:id", requireAdmin, async (req, res) => {
+  const config = obtenerCatalogoAdmin(req.params.tipo);
+  const id = Number(req.params.id);
+  if (!config) {
+    return res.status(404).json({ ok: false, message: "Tipo de catálogo inválido." });
+  }
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({ ok: false, message: "ID de catálogo inválido." });
+  }
+
+  const nombre = String(req.body?.nombre || "").trim();
+  const descripcion = String(req.body?.descripcion || "").trim() ||
+    `${config.defaultDescription} ${nombre}`;
+  if (!nombre || nombre.length > config.maxNameLength) {
+    return res.status(400).json({
+      ok: false,
+      message: `El nombre es obligatorio y debe tener máximo ${config.maxNameLength} caracteres.`,
+    });
+  }
+  if (descripcion.length > 100) {
+    return res.status(400).json({
+      ok: false,
+      message: "La descripción debe tener máximo 100 caracteres.",
+    });
+  }
+
+  try {
+    const [registros] = await pool.query(
+      `SELECT ${config.idColumn} AS id FROM ${config.table}
+       WHERE ${config.idColumn} = ? LIMIT 1`,
+      [id],
+    );
+    if (!registros.length) {
+      return res.status(404).json({ ok: false, message: "Registro no encontrado." });
+    }
+
+    const [duplicados] = await pool.query(
+      `SELECT ${config.idColumn} AS id FROM ${config.table}
+       WHERE LOWER(TRIM(${config.nameColumn})) = LOWER(?)
+         AND ${config.idColumn} <> ? LIMIT 1`,
+      [nombre, id],
+    );
+    if (duplicados.length) {
+      return res.status(409).json({
+        ok: false,
+        message: "Ya existe una marca o categoría con ese nombre.",
+      });
+    }
+
+    await pool.query(
+      `UPDATE ${config.table}
+       SET ${config.nameColumn} = ?, ${config.descriptionColumn} = ?
+       WHERE ${config.idColumn} = ?`,
+      [nombre, descripcion, id],
+    );
+    return res.json({
+      ok: true,
+      message: `${config.defaultDescription} actualizada correctamente.`,
+    });
+  } catch (error) {
+    console.error(`Error al actualizar ${req.params.tipo}:`, error.message);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudo actualizar el registro.",
+    });
+  }
+});
+
+app.patch("/api/admin/catalogos/:tipo/:id/estado", requireAdmin, async (req, res) => {
+  const config = obtenerCatalogoAdmin(req.params.tipo);
+  const id = Number(req.params.id);
+  const estado = String(req.body?.estado || "");
+  if (!config) {
+    return res.status(404).json({ ok: false, message: "Tipo de catálogo inválido." });
+  }
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({ ok: false, message: "ID de catálogo inválido." });
+  }
+  if (!["ACTIVO", "INACTIVO"].includes(estado)) {
+    return res.status(400).json({ ok: false, message: "Estado de catálogo inválido." });
+  }
+
+  try {
+    const [registros] = await pool.query(
+      `SELECT ${config.idColumn} AS id FROM ${config.table}
+       WHERE ${config.idColumn} = ? LIMIT 1`,
+      [id],
+    );
+    if (!registros.length) {
+      return res.status(404).json({ ok: false, message: "Registro no encontrado." });
+    }
+
+    await pool.query(
+      `UPDATE ${config.table} SET estado = ? WHERE ${config.idColumn} = ?`,
+      [estado, id],
+    );
+    return res.json({
+      ok: true,
+      message: estado === "ACTIVO"
+        ? `${config.defaultDescription} reactivada correctamente.`
+        : `${config.defaultDescription} suspendida correctamente.`,
+    });
+  } catch (error) {
+    console.error(`Error al cambiar estado de ${req.params.tipo}:`, error.message);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudo cambiar el estado del registro.",
+    });
   }
 });
 
@@ -3373,7 +3601,7 @@ app.get("/api/employee/dashboard", requireEmployee, async (req, res) => {
       });
     }
 
-    const [products, clients, warranties, workshopOrders] = await Promise.all([
+    const [products, clients, warranties, workshopOrders, workshopAppointments] = await Promise.all([
         pool.query(
           `SELECT
              p.id_producto AS id,
@@ -3444,6 +3672,7 @@ app.get("/api/employee/dashboard", requireEmployee, async (req, res) => {
         pool.query(
           `SELECT
              s.id_servicio AS id,
+             'service' AS source,
              s.id_tipo_servicio AS serviceTypeId,
              ts.nombre AS serviceType,
              CASE
@@ -3473,6 +3702,28 @@ app.get("/api/employee/dashboard", requireEmployee, async (req, res) => {
            ORDER BY s.fecha_creacion DESC`,
           [req.userId],
         ),
+        pool.query(
+          `SELECT
+             c.id_cita AS id,
+             'appointment' AS source,
+             c.tipo_servicio AS serviceType,
+             CONCAT('CIT-', c.id_cita) AS ticket,
+             c.equipo AS equipment,
+             COALESCE(c.descripcion, 'Sin descripción') AS defect,
+             CONCAT(u.nombre, ' ', u.apellido) AS client,
+             COALESCE(c.precio, 0) AS cost,
+             CASE
+               WHEN c.estado IN ('SOLICITUD RECIBIDA', 'CONFIRMADA') THEN 'Pendiente'
+               WHEN c.estado = 'EN PROCESO' THEN 'En proceso'
+               WHEN c.estado = 'COMPLETADA' THEN 'Completado'
+               ELSE 'Cancelado'
+             END AS status
+           FROM cita c
+           INNER JOIN usuario u ON u.id_usuario = c.id_usuario
+           WHERE c.id_tecnico = ?
+           ORDER BY c.fecha DESC, c.fecha_creacion DESC`,
+          [req.userId],
+        ),
       ]);
 
     return res.json({
@@ -3485,7 +3736,7 @@ app.get("/api/employee/dashboard", requireEmployee, async (req, res) => {
       products: products[0],
       clients: clients[0],
       warranties: warranties[0],
-      workshopOrders: workshopOrders[0],
+      workshopOrders: [...workshopOrders[0], ...workshopAppointments[0]],
     });
   } catch (error) {
     console.error("Error cargando el panel de empleado:", error.message);
@@ -3911,6 +4162,55 @@ app.patch("/api/employee/workshop-orders/:id", requireEmployee, async (req, res)
   }
 });
 
+app.patch("/api/employee/workshop-appointments/:id", requireEmployee, async (req, res) => {
+  const appointmentId = Number(req.params.id);
+  const requestedStatus = String(req.body?.status || "");
+  const statusLabels = {
+    "EN PROCESO": "En proceso",
+    COMPLETADA: "Completado",
+  };
+  const previousStatuses = {
+    "EN PROCESO": ["SOLICITUD RECIBIDA", "CONFIRMADA"],
+    COMPLETADA: ["EN PROCESO"],
+  };
+  if (
+    !Number.isSafeInteger(appointmentId) ||
+    appointmentId <= 0 ||
+    !Object.hasOwn(statusLabels, requestedStatus)
+  ) {
+    return res.status(400).json({ ok: false, message: "El estado solicitado no es válido." });
+  }
+
+  try {
+    const [result] = await pool.query(
+      `UPDATE cita
+       SET estado = ?
+       WHERE id_cita = ? AND id_tecnico = ? AND estado IN (?)`,
+      [
+        requestedStatus,
+        appointmentId,
+        req.userId,
+        previousStatuses[requestedStatus],
+      ],
+    );
+    if (!result.affectedRows) {
+      return res.status(404).json({
+        ok: false,
+        message: "No se encontró una cita activa asignada a este técnico.",
+      });
+    }
+
+    return res.json({
+      ok: true,
+      message: "Estado de la cita actualizado.",
+      status: statusLabels[requestedStatus],
+    });
+  } catch (error) {
+    console.error("Error actualizando cita de taller:", error.message);
+    return res.status(500).json({ ok: false, message: "No se pudo actualizar la cita." });
+  }
+});
+
 app.post("/api/employee/sales", requireEmployee, async (req, res) => {
   const paymentMethods = {
     Efectivo: "EFECTIVO",
@@ -4218,6 +4518,7 @@ app.post("/api/admin/productos", requireAdmin, async (req, res) => {
       imageUrl2,
       imageUrl3,
       imageUrl4,
+      color,
       description,
     } = req.body;
     const branch = await obtenerSucursalInventarioAdmin(req.body?.branchId);
@@ -4235,6 +4536,7 @@ app.post("/api/admin/productos", requireAdmin, async (req, res) => {
     const priceValue = Number(price);
     const stockValue = Number(stock);
     const imageValue = String(imageUrl || "").trim();
+    const colorValue = String(color || "").trim();
     const descriptionValue = String(description || "").trim();
     const errors = {};
     if (nameValue.length < 3 || nameValue.length > 100) {
@@ -4255,6 +4557,9 @@ app.post("/api/admin/productos", requireAdmin, async (req, res) => {
     if (!imageValue || imageValue.length > 255) {
       errors.imageUrl = "La imagen principal es obligatoria y no puede superar 255 caracteres.";
     }
+    if (colorValue.length > 15) {
+      errors.color = "El color no puede superar 15 caracteres.";
+    }
     for (const field of ["imageUrl2", "imageUrl3", "imageUrl4"]) {
       if (String(req.body?.[field] || "").trim().length > 255) {
         errors[field] = "La ruta o URL no puede superar 255 caracteres.";
@@ -4271,12 +4576,33 @@ app.post("/api/admin/productos", requireAdmin, async (req, res) => {
       });
     }
 
-    // Buscar o crear marca
     const publisherName = publisherValue;
-    let [marcaRows] = await pool.query(
-      "SELECT id_marca FROM marca WHERE nombre_marca = ? AND estado = 'ACTIVO'",
+    const categoryName = categoryValue;
+    const [marcaRows] = await pool.query(
+      `SELECT id_marca, estado FROM marca
+       WHERE LOWER(TRIM(nombre_marca)) = LOWER(?)
+       ORDER BY (estado = 'ACTIVO') DESC LIMIT 1`,
       [publisherName],
     );
+    const [catRows] = await pool.query(
+      `SELECT id_categoria, estado FROM categoria
+       WHERE LOWER(TRIM(nombre_cat)) = LOWER(?)
+       ORDER BY (estado = 'ACTIVO') DESC LIMIT 1`,
+      [categoryName],
+    );
+    if (marcaRows.length && marcaRows[0].estado !== "ACTIVO") {
+      return res.status(409).json({
+        ok: false,
+        message: "La marca seleccionada está suspendida. Reactívala antes de crear productos con ella.",
+      });
+    }
+    if (catRows.length && catRows[0].estado !== "ACTIVO") {
+      return res.status(409).json({
+        ok: false,
+        message: "La categoría seleccionada está suspendida. Reactívala antes de crear productos con ella.",
+      });
+    }
+
     let marcaId;
     if (marcaRows.length > 0) {
       marcaId = marcaRows[0].id_marca;
@@ -4288,12 +4614,6 @@ app.post("/api/admin/productos", requireAdmin, async (req, res) => {
       marcaId = insertMarca.insertId;
     }
 
-    // Buscar o crear categoría
-    const categoryName = categoryValue;
-    let [catRows] = await pool.query(
-      "SELECT id_categoria FROM categoria WHERE nombre_cat = ? AND estado = 'ACTIVO'",
-      [categoryName],
-    );
     let catId;
     if (catRows.length > 0) {
       catId = catRows[0].id_categoria;
@@ -4307,8 +4627,8 @@ app.post("/api/admin/productos", requireAdmin, async (req, res) => {
 
     const [insertProduct] = await pool.query(
       `INSERT INTO producto
-         (id_marca, id_categoria, nombre, imagen_prin, imagen_2, imagen_3, imagen_4, descripcion, precio, estado)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO')`,
+         (id_marca, id_categoria, nombre, imagen_prin, imagen_2, imagen_3, imagen_4, color, descripcion, precio, estado)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO')`,
       [
         marcaId,
         catId,
@@ -4317,6 +4637,7 @@ app.post("/api/admin/productos", requireAdmin, async (req, res) => {
         String(imageUrl2 || "").trim().substring(0, 255) || null,
         String(imageUrl3 || "").trim().substring(0, 255) || null,
         String(imageUrl4 || "").trim().substring(0, 255) || null,
+        colorValue || null,
         descriptionValue.substring(0, 100),
         priceValue,
       ],
@@ -4360,6 +4681,7 @@ app.put("/api/admin/productos/:id", requireAdmin, async (req, res) => {
       imageUrl2,
       imageUrl3,
       imageUrl4,
+      color,
       description,
     } = req.body;
     const branch = await obtenerSucursalInventarioAdmin(req.body?.branchId);
@@ -4380,6 +4702,7 @@ app.put("/api/admin/productos/:id", requireAdmin, async (req, res) => {
     const priceValue = Number(price);
     const stockValue = Number(stock);
     const imageValue = String(imageUrl || "").trim();
+    const colorValue = String(color || "").trim();
     const descriptionValue = String(description || "").trim();
     const errors = {};
     if (nameValue.length < 3 || nameValue.length > 100) {
@@ -4399,6 +4722,9 @@ app.put("/api/admin/productos/:id", requireAdmin, async (req, res) => {
     }
     if (!imageValue || imageValue.length > 255) {
       errors.imageUrl = "La imagen principal es obligatoria y no puede superar 255 caracteres.";
+    }
+    if (colorValue.length > 15) {
+      errors.color = "El color no puede superar 15 caracteres.";
     }
     for (const field of ["imageUrl2", "imageUrl3", "imageUrl4"]) {
       if (String(req.body?.[field] || "").trim().length > 255) {
@@ -4428,7 +4754,9 @@ app.put("/api/admin/productos/:id", requireAdmin, async (req, res) => {
     if (category && String(category).trim().length > 0) {
       const categoryName = String(category).trim();
       const [catRows] = await pool.query(
-        "SELECT id_categoria FROM categoria WHERE nombre_cat = ? AND estado = 'ACTIVO'",
+        `SELECT id_categoria FROM categoria
+         WHERE LOWER(TRIM(nombre_cat)) = LOWER(?)
+         ORDER BY (estado = 'ACTIVO') DESC LIMIT 1`,
         [categoryName],
       );
       if (catRows.length > 0) {
@@ -4446,7 +4774,9 @@ app.put("/api/admin/productos/:id", requireAdmin, async (req, res) => {
     if (publisher && String(publisher).trim().length > 0) {
       const publisherName = String(publisher).trim();
       const [brandRows] = await pool.query(
-        "SELECT id_marca FROM marca WHERE nombre_marca = ? AND estado = 'ACTIVO'",
+        `SELECT id_marca FROM marca
+         WHERE LOWER(TRIM(nombre_marca)) = LOWER(?)
+         ORDER BY (estado = 'ACTIVO') DESC LIMIT 1`,
         [publisherName],
       );
       if (brandRows.length > 0) {
@@ -4466,6 +4796,10 @@ app.put("/api/admin/productos/:id", requireAdmin, async (req, res) => {
       priceValue,
       descriptionValue.substring(0, 100),
     ];
+    if (Object.prototype.hasOwnProperty.call(req.body, "color")) {
+      updates.push("color = ?");
+      updateValues.push(colorValue || null);
+    }
     const imageFields = [
       ["imageUrl", "imagen_prin"],
       ["imageUrl2", "imagen_2"],
@@ -5862,7 +6196,12 @@ app.get("/api/promotions", async (req, res) => {
          DATE_FORMAT(pr.fecha_fin, '%Y-%m-%d') AS expires
        FROM promocion pr
        INNER JOIN producto p ON p.id_producto = pr.id_producto
+       INNER JOIN categoria c ON c.id_categoria = p.id_categoria
+       INNER JOIN marca m ON m.id_marca = p.id_marca
        WHERE pr.estado = 'ACTIVO'
+         AND p.estado = 'ACTIVO'
+         AND c.estado = 'ACTIVO'
+         AND m.estado = 'ACTIVO'
          AND pr.fecha_inicio <= NOW()
          AND pr.fecha_fin >= NOW()
        ORDER BY pr.fecha_fin ASC`

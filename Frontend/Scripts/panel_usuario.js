@@ -1083,7 +1083,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     gridDirecciones.querySelectorAll(".btn-dir-eliminar").forEach((btn) => {
-      btn.addEventListener("click", () => deleteAddress(btn.dataset.id));
+      btn.addEventListener("click", async () => {
+        await deleteAddress(btn.dataset.id);
+      });
     });
   }
 
@@ -1139,18 +1141,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     return true;
   }
 
-  function deleteAddress(id) {
-    if (confirm("¿Estás seguro de que deseas eliminar esta dirección?")) {
-      const deletedAddress = state.addresses.find((d) => d.id === id);
-      state.addresses = state.addresses.filter((d) => d.id !== id);
-      if (deletedAddress?.principal) {
-        persistProfileAddress("");
-        state.profile.direccion = "";
-      }
-      saveState();
-      updateUI();
-      showToast("Dirección eliminada correctamente.", "info");
+  async function deleteAddress(id) {
+    if (!(await window.mostrarConfirmacion(
+      "¿Estás seguro de que deseas eliminar esta dirección?",
+      { titulo: "Eliminar dirección", textoConfirmar: "Sí, eliminar" },
+    ))) {
+      return;
     }
+
+    const deletedAddress = state.addresses.find((d) => d.id === id);
+    state.addresses = state.addresses.filter((d) => d.id !== id);
+    if (deletedAddress?.principal) {
+      persistProfileAddress("");
+      state.profile.direccion = "";
+    }
+    saveState();
+    updateUI();
+    showToast("Dirección eliminada correctamente.", "info");
   }
 
   if (formDir) {
@@ -1301,7 +1308,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     gridTarjetas.querySelectorAll(".btn-tarjeta-eliminar").forEach((btn) => {
-      btn.addEventListener("click", () => deleteCard(btn.dataset.id));
+      btn.addEventListener("click", async () => {
+        await deleteCard(btn.dataset.id);
+      });
     });
   }
 
@@ -1333,13 +1342,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     openModal("modal-tarjeta");
   }
 
-  function deleteCard(id) {
-    if (confirm("¿Deseas eliminar esta tarjeta?")) {
-      state.cards = state.cards.filter((c) => c.id !== id);
-      saveState();
-      updateUI();
-      showToast("Tarjeta eliminada correctamente.", "info");
+  async function deleteCard(id) {
+    if (!(await window.mostrarConfirmacion(
+      "¿Deseas eliminar esta tarjeta?",
+      { titulo: "Eliminar tarjeta", textoConfirmar: "Sí, eliminar" },
+    ))) {
+      return;
     }
+
+    state.cards = state.cards.filter((c) => c.id !== id);
+    saveState();
+    updateUI();
+    showToast("Tarjeta eliminada correctamente.", "info");
   }
 
   if (formCard) {
@@ -2062,7 +2076,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!(event.target instanceof Element)) return;
     const boton = event.target.closest(".btn-cancelar-cita");
     if (!boton || appointmentsCancelling.has(boton.dataset.citaId)) return;
-    if (!confirm("¿Estás seguro de que deseas cancelar esta cita?")) return;
+    if (!(await window.mostrarConfirmacion(
+      "¿Estás seguro de que deseas cancelar esta cita?",
+      { titulo: "Cancelar cita", textoConfirmar: "Sí, cancelar" },
+    ))) return;
 
     const appointmentId = boton.dataset.citaId;
     appointmentsCancelling.add(appointmentId);

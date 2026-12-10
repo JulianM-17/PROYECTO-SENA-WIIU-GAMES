@@ -1140,6 +1140,24 @@ body.a11y-mode-dark-mode .hero-badge {
   color: #000000 !important;
 }
 
+body.a11y-mode-dark-mode .hero-arrow {
+  background: rgba(8, 15, 32, 0.94) !important;
+  border: 1px solid #f5c842 !important;
+  color: #f5c842 !important;
+  box-shadow: 0 0 14px rgba(245, 200, 66, 0.3) !important;
+}
+
+body.a11y-mode-dark-mode .hero-arrow:hover {
+  background: #f5c842 !important;
+  border-color: #f5c842 !important;
+  color: #080f20 !important;
+}
+
+body.a11y-mode-dark-mode .hero-arrow:focus-visible {
+  outline: 2px solid #ffffff !important;
+  outline-offset: 3px !important;
+}
+
 body.a11y-mode-dark-mode
   .banner-destacado-foto[data-imagen-clara="c2.png"] {
   background-image: url("../Assets/x1.png") !important;

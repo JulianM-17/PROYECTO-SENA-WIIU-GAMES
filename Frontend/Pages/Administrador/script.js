@@ -633,6 +633,8 @@ function cargarNotificacionesAdmin() {
 // Formularios modales de registro y edición
 var categoriasDisponibles = [];
 var marcasDisponibles = [];
+var categoriasCatalogoAdmin = [];
+var marcasCatalogoAdmin = [];
 var clientesDisponibles = [];
 var usuariosDisponibles = [];
 var rolesDisponibles = [];
@@ -648,6 +650,243 @@ var detallesOrdenServicio = new Map();
 var detalleOrdenAbiertaAdmin = null;
 var ventaGuardando = false;
 var contadorLineasVenta = 0;
+
+var configuracionCatalogosAdmin = {
+  categorias: {
+    idField: 'id_categoria',
+    nameField: 'nombre_cat',
+    tableId: 'tablaCategoriasAdmin',
+    formId: 'formCategoriaAdmin',
+    idInputId: 'categoriaAdminId',
+    nameInputId: 'categoriaAdminNombre',
+    descriptionInputId: 'categoriaAdminDescripcion',
+    saveButtonId: 'categoriaAdminGuardar',
+    cancelButtonId: 'categoriaAdminCancelar',
+    label: 'categoría',
+    pluralLabel: 'categorías'
+  },
+  marcas: {
+    idField: 'id_marca',
+    nameField: 'nombre_marca',
+    tableId: 'tablaMarcasAdmin',
+    formId: 'formMarcaAdmin',
+    idInputId: 'marcaAdminId',
+    nameInputId: 'marcaAdminNombre',
+    descriptionInputId: 'marcaAdminDescripcion',
+    saveButtonId: 'marcaAdminGuardar',
+    cancelButtonId: 'marcaAdminCancelar',
+    label: 'marca',
+    pluralLabel: 'marcas'
+  }
+};
+
+async function cargarCatalogosAdmin() {
+  var tablaCategorias = document.getElementById('tablaCategoriasAdmin');
+  var tablaMarcas = document.getElementById('tablaMarcasAdmin');
+  if (!tablaCategorias || !tablaMarcas) return;
+
+  tablaCategorias.innerHTML = '<tr><td colspan="4" class="texto-vacio">Cargando categorías...</td></tr>';
+  tablaMarcas.innerHTML = '<tr><td colspan="4" class="texto-vacio">Cargando marcas...</td></tr>';
+
+  try {
+    var response = await fetch(API_BASE + '/api/admin/catalogos', {
+      headers: { 'Authorization': 'Bearer ' + sessionToken }
+    });
+    var data = await response.json().catch(function() { return {}; });
+    if (response.status === 401) {
+      localStorage.removeItem('sessionToken');
+      sessionStorage.removeItem('sessionToken');
+      sessionStorage.removeItem('wiiu_usuario_activo');
+      window.location.replace('../Login.html');
+      return;
+    }
+    if (!response.ok || !data.ok) {
+      throw new Error(data.message || 'No se pudieron cargar las marcas y categorías.');
+    }
+
+    categoriasCatalogoAdmin = Array.isArray(data.categorias) ? data.categorias : [];
+    marcasCatalogoAdmin = Array.isArray(data.marcas) ? data.marcas : [];
+    categoriasDisponibles = categoriasCatalogoAdmin.filter(function(categoria) {
+      return categoria.estado === 'ACTIVO';
+    });
+    marcasDisponibles = marcasCatalogoAdmin.filter(function(marca) {
+      return marca.estado === 'ACTIVO';
+    });
+    renderizarCatalogoAdmin('categorias');
+    renderizarCatalogoAdmin('marcas');
+  } catch (error) {
+    console.error('Error al cargar marcas y categorías:', error);
+    tablaCategorias.innerHTML = '<tr><td colspan="4" class="texto-vacio">No se pudieron cargar las categorías.</td></tr>';
+    tablaMarcas.innerHTML = '<tr><td colspan="4" class="texto-vacio">No se pudieron cargar las marcas.</td></tr>';
+    mostrarToast('error', error.message || 'No se pudieron cargar las marcas y categorías.');
+  }
+}
+
+function renderizarCatalogoAdmin(tipo) {
+  var config = configuracionCatalogosAdmin[tipo];
+  if (!config) return;
+
+  var cuerpo = document.getElementById(config.tableId);
+  if (!cuerpo) return;
+  var registros = tipo === 'categorias' ? categoriasCatalogoAdmin : marcasCatalogoAdmin;
+  if (!registros.length) {
+    cuerpo.innerHTML = '<tr><td colspan="4" class="texto-vacio">No hay ' + config.pluralLabel + ' registradas.</td></tr>';
+    return;
+  }
+
+  cuerpo.onclick = function(event) {
+    if (!(event.target instanceof Element)) return;
+    var boton = event.target.closest('[data-catalogo-accion]');
+    if (!boton || !cuerpo.contains(boton)) return;
+    var id = boton.dataset.id;
+    if (boton.dataset.catalogoAccion === 'editar') {
+      editarCatalogoAdmin(tipo, id);
+    } else if (boton.dataset.catalogoAccion === 'estado') {
+      cambiarEstadoCatalogoAdmin(tipo, id, boton.dataset.estado);
+    }
+  };
+
+  cuerpo.innerHTML = registros.map(function(registro) {
+    var id = Number(registro[config.idField]);
+    var nombre = escaparHtmlAdmin(registro[config.nameField] || '');
+    var descripcion = escaparHtmlAdmin(registro[tipo === 'categorias' ? 'descripcion_cat' : 'descripcion_marca'] || '');
+    var activo = registro.estado === 'ACTIVO';
+    var accionEstado = activo ? 'INACTIVO' : 'ACTIVO';
+    var textoEstado = activo ? 'Activo' : 'Suspendido';
+    var textoAccion = activo ? 'Suspender' : 'Reactivar';
+    var claseAccion = activo ? ' rojo' : '';
+    var iconoAccion = activo ? 'fi-rr-ban' : 'fi-rr-refresh';
+
+    return '<tr>' +
+      '<td>' + nombre + '</td>' +
+      '<td>' + (descripcion || '—') + '</td>' +
+      '<td><span class="estado-catalogo-admin ' + (activo ? 'activo' : 'inactivo') + '">' + textoEstado + '</span></td>' +
+      '<td><div class="acciones-catalogo-admin">' +
+        '<button class="boton-icono" type="button" title="Editar ' + nombre + '" aria-label="Editar ' + nombre + '" data-catalogo-accion="editar" data-id="' + id + '"><i class="fi fi-rr-edit" aria-hidden="true"></i></button>' +
+        '<button class="boton-icono' + claseAccion + '" type="button" title="' + textoAccion + ' ' + nombre + '" aria-label="' + textoAccion + ' ' + nombre + '" data-catalogo-accion="estado" data-id="' + id + '" data-estado="' + accionEstado + '"><i class="fi ' + iconoAccion + '" aria-hidden="true"></i></button>' +
+      '</div></td>' +
+    '</tr>';
+  }).join('');
+}
+
+function editarCatalogoAdmin(tipo, id) {
+  var config = configuracionCatalogosAdmin[tipo];
+  var registros = tipo === 'categorias' ? categoriasCatalogoAdmin : marcasCatalogoAdmin;
+  var registro = config && registros.find(function(item) {
+    return Number(item[config.idField]) === Number(id);
+  });
+  if (!config || !registro) {
+    mostrarToast('error', 'No se encontró el registro seleccionado.');
+    return;
+  }
+
+  document.getElementById(config.idInputId).value = String(id);
+  document.getElementById(config.nameInputId).value = registro[config.nameField] || '';
+  document.getElementById(config.descriptionInputId).value =
+    registro[tipo === 'categorias' ? 'descripcion_cat' : 'descripcion_marca'] || '';
+  document.getElementById(config.saveButtonId).textContent = 'Guardar cambios';
+  document.getElementById(config.cancelButtonId).hidden = false;
+  document.getElementById(config.nameInputId).focus();
+}
+
+function cancelarEdicionCatalogoAdmin(tipo) {
+  var config = configuracionCatalogosAdmin[tipo];
+  if (!config) return;
+  document.getElementById(config.formId).reset();
+  document.getElementById(config.idInputId).value = '';
+  document.getElementById(config.saveButtonId).textContent =
+    tipo === 'categorias' ? 'Agregar categoría' : 'Agregar marca';
+  document.getElementById(config.cancelButtonId).hidden = true;
+}
+
+async function guardarCatalogoAdmin(event, tipo) {
+  event.preventDefault();
+  var config = configuracionCatalogosAdmin[tipo];
+  if (!config) return;
+
+  var id = document.getElementById(config.idInputId).value;
+  var nombre = document.getElementById(config.nameInputId).value.trim();
+  var descripcion = document.getElementById(config.descriptionInputId).value.trim();
+  var url = API_BASE + '/api/admin/catalogos/' + encodeURIComponent(tipo);
+  var method = 'POST';
+  if (id) {
+    url += '/' + encodeURIComponent(id);
+    method = 'PUT';
+  }
+
+  var botonGuardar = document.getElementById(config.saveButtonId);
+  botonGuardar.disabled = true;
+  try {
+    var response = await fetch(url, {
+      method: method,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + sessionToken
+      },
+      body: JSON.stringify({ nombre: nombre, descripcion: descripcion })
+    });
+    var data = await response.json().catch(function() { return {}; });
+    if (!response.ok || !data.ok) {
+      throw new Error(data.message || 'No se pudo guardar el registro.');
+    }
+
+    mostrarToast('success', data.message);
+    cancelarEdicionCatalogoAdmin(tipo);
+    await cargarCatalogosAdmin();
+  } catch (error) {
+    console.error('Error al guardar ' + config.label + ':', error);
+    mostrarToast('error', error.message || 'No se pudo guardar el registro.');
+  } finally {
+    botonGuardar.disabled = false;
+  }
+}
+
+async function cambiarEstadoCatalogoAdmin(tipo, id, estado) {
+  var config = configuracionCatalogosAdmin[tipo];
+  var registros = tipo === 'categorias' ? categoriasCatalogoAdmin : marcasCatalogoAdmin;
+  var registro = config && registros.find(function(item) {
+    return Number(item[config.idField]) === Number(id);
+  });
+  if (!config || !registro || !['ACTIVO', 'INACTIVO'].includes(estado)) {
+    mostrarToast('error', 'No se pudo identificar el registro seleccionado.');
+    return;
+  }
+
+  var nombre = registro[config.nameField];
+  var suspender = estado === 'INACTIVO';
+  var mensaje = suspender
+    ? '¿Suspender ' + config.label + ' "' + nombre + '"? Ya no estará disponible para nuevos productos.'
+    : '¿Reactivar ' + config.label + ' "' + nombre + '" para volver a usarla en productos?';
+  if (!(await window.mostrarConfirmacion(mensaje, {
+    titulo: suspender ? 'Suspender ' + config.label : 'Reactivar ' + config.label,
+    textoConfirmar: suspender ? 'Sí, suspender' : 'Sí, reactivar'
+  }))) return;
+
+  try {
+    var response = await fetch(
+      API_BASE + '/api/admin/catalogos/' + encodeURIComponent(tipo) + '/' +
+        encodeURIComponent(id) + '/estado',
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + sessionToken
+        },
+        body: JSON.stringify({ estado: estado })
+      }
+    );
+    var data = await response.json().catch(function() { return {}; });
+    if (!response.ok || !data.ok) {
+      throw new Error(data.message || 'No se pudo cambiar el estado del registro.');
+    }
+
+    mostrarToast('success', data.message);
+    await cargarCatalogosAdmin();
+  } catch (error) {
+    console.error('Error al cambiar estado de ' + config.label + ':', error);
+    mostrarToast('error', error.message || 'No se pudo cambiar el estado del registro.');
+  }
+}
 
 function abrirModal(tipo, productoId) {
   tipoModalActual = tipo;
@@ -876,6 +1115,10 @@ function abrirModal(tipo, productoId) {
       <div class="campo-grupo">
         <label>Precio de Venta ($):</label>
         <input type="number" id="campo3" required min="1" max="99999999" step="1" value="${valorCampo(producto && producto.price)}" placeholder="Ej. 1450000">
+      </div>
+      <div class="campo-grupo">
+        <label for="campo_color">Color:</label>
+        <input type="text" id="campo_color" maxlength="15" value="${valorCampo(producto && producto.color)}" placeholder="Ej. Negro">
       </div>
       <div class="campo-grupo">
         <label>Unidades en la sucursal seleccionada:</label>
@@ -3488,6 +3731,7 @@ async function guardarDatos(evento) {
     var archivoImagen2 = document.getElementById('archivo_imagen_2');
     var archivoImagen3 = document.getElementById('archivo_imagen_3');
     var archivoImagen4 = document.getElementById('archivo_imagen_4');
+    var colorInput = document.getElementById('campo_color');
     var archivosImagenes = [
       { input: archivoImagen2, campo: imagen2 },
       { input: archivoImagen3, campo: imagen3 },
@@ -3506,6 +3750,10 @@ async function guardarDatos(evento) {
     }
     if (!cMarca || cMarca.length > 20) {
       marcarErrorCampo(cMarcaInput, 'Selecciona una marca válida.');
+      hayErrores = true;
+    }
+    if (colorInput && colorInput.value.trim().length > 15) {
+      marcarErrorCampo(colorInput, 'El color debe tener máximo 15 caracteres.');
       hayErrores = true;
     }
     var precioProd = Number(c3);
@@ -3585,6 +3833,7 @@ async function guardarDatos(evento) {
       name: c1,
       category: c2,
       publisher: cMarca,
+      color: colorInput ? colorInput.value.trim() : '',
       price: precioProd,
       stock: stockProd,
       branchId: sucursalId,
@@ -3931,12 +4180,15 @@ async function guardarDatos(evento) {
 }
 
 // Acciones de las tablas
-function cambiarEstadoUsuarioAdmin(id, status) {
+async function cambiarEstadoUsuarioAdmin(id, status) {
   var suspension = status === 'INACTIVO';
   var pregunta = suspension
     ? '¿Suspender este usuario? No podrá iniciar sesión mientras esté suspendido.'
     : '¿Reactivar este usuario y permitirle iniciar sesión nuevamente?';
-  if (!confirm(pregunta)) return;
+  if (!(await window.mostrarConfirmacion(pregunta, {
+    titulo: suspension ? 'Suspender usuario' : 'Reactivar usuario',
+    textoConfirmar: suspension ? 'Sí, suspender' : 'Sí, reactivar'
+  }))) return;
 
   fetch(API_BASE + '/api/admin/usuarios/' + encodeURIComponent(id) + '/estado', {
     method: 'PATCH',
@@ -3965,7 +4217,7 @@ function cambiarEstadoUsuarioAdmin(id, status) {
   });
 }
 
-function cambiarEstadoProductoAdmin(id, status) {
+async function cambiarEstadoProductoAdmin(id, status) {
   if (!['ACTIVO', 'INACTIVO'].includes(status)) {
     mostrarToast('error', 'El estado del producto no es válido.');
     return;
@@ -3975,7 +4227,10 @@ function cambiarEstadoProductoAdmin(id, status) {
   var pregunta = suspension
     ? '¿Suspender este producto? Dejará de estar disponible en la tienda.'
     : '¿Reactivar este producto para que vuelva a estar disponible en la tienda?';
-  if (!confirm(pregunta)) return;
+  if (!(await window.mostrarConfirmacion(pregunta, {
+    titulo: suspension ? 'Suspender producto' : 'Reactivar producto',
+    textoConfirmar: suspension ? 'Sí, suspender' : 'Sí, reactivar'
+  }))) return;
 
   fetch(API_BASE + '/api/admin/productos/' + encodeURIComponent(id) + '/estado', {
     method: 'PATCH',
@@ -4004,6 +4259,7 @@ function cambiarEstadoProductoAdmin(id, status) {
   });
 }
 
+<<<<<<< Updated upstream
 function cambiarEstadoResenaAdmin(id, status) {
   if (!['ACTIVO', 'SUSPENDIDO'].includes(status)) {
     mostrarToast('error', 'El estado de la reseña no es válido.');
@@ -4044,6 +4300,13 @@ function cambiarEstadoResenaAdmin(id, status) {
 
 function suspenderDescuentoAdmin(id) {
   if (!confirm('¿Suspender este descuento? El registro se conservará en la base de datos.')) return;
+=======
+async function suspenderDescuentoAdmin(id) {
+  if (!(await window.mostrarConfirmacion(
+    '¿Suspender este descuento? El registro se conservará en la base de datos.',
+    { titulo: 'Suspender descuento', textoConfirmar: 'Sí, suspender' }
+  ))) return;
+>>>>>>> Stashed changes
 
   fetch(API_BASE + '/api/admin/descuentos/' + encodeURIComponent(id), {
     method: 'DELETE',
@@ -4083,8 +4346,11 @@ function insertarFila(idTbody, contenidoHtml) {
   tbody.appendChild(nuevaFila);
 }
 
-function eliminarFila(boton) {
-  if (confirm("¿Estás seguro de que deseas eliminar este registro?")) {
+async function eliminarFila(boton) {
+  if (await window.mostrarConfirmacion(
+    "¿Estás seguro de que deseas eliminar este registro?",
+    { titulo: "Eliminar registro", textoConfirmar: "Sí, eliminar" }
+  )) {
     var fila = boton.closest('tr');
     var tbody = fila.parentElement;
     fila.remove();
@@ -4097,13 +4363,16 @@ function eliminarFila(boton) {
 }
 
 // Eliminar producto de la BD (soft-delete)
-function anularVentaAdmin(id) {
+async function anularVentaAdmin(id) {
   var saleId = Number(id);
   if (!Number.isSafeInteger(saleId) || saleId <= 0) {
     mostrarToast('error', 'No se pudo identificar la venta que quieres anular.');
     return;
   }
-  if (!confirm('¿Anular esta venta? Se conservará el registro, pero dejará de contar como venta pagada.')) {
+  if (!(await window.mostrarConfirmacion(
+    '¿Anular esta venta? Se conservará el registro, pero dejará de contar como venta pagada.',
+    { titulo: 'Anular venta', textoConfirmar: 'Sí, anular' }
+  ))) {
     return;
   }
 
@@ -4130,8 +4399,11 @@ function anularVentaAdmin(id) {
   });
 }
 
-function eliminarFilaDB(boton, recurso, id) {
-  if (!confirm("¿Estás seguro de que deseas eliminar este registro de la base de datos?")) return;
+async function eliminarFilaDB(boton, recurso, id) {
+  if (!(await window.mostrarConfirmacion(
+    "¿Estás seguro de que deseas eliminar este registro de la base de datos?",
+    { titulo: "Eliminar registro", textoConfirmar: "Sí, eliminar" }
+  ))) return;
 
   fetch(API_BASE + '/api/admin/' + recurso + '/' + id, {
     method: 'DELETE',
@@ -4513,6 +4785,7 @@ function descargarBackup(filename) {
     });
 }
 
+<<<<<<< Updated upstream
 function restaurarBackup(filename) {
   if (!window.confirm(
     'Esto reemplazará los datos actuales por los del respaldo ' + filename + '.\n\n' +
@@ -4524,6 +4797,13 @@ function restaurarBackup(filename) {
   var botonesBackup = document.querySelectorAll('#tablaBackupsBody .boton-backup');
   botonesBackup.forEach(function(boton) { boton.disabled = true; });
   mostrarToast('info', 'Restaurando respaldo, no cierres esta página...');
+=======
+async function restaurarBackup(filename) {
+  if (!(await window.mostrarConfirmacion(
+    'Esto reemplazará las tablas respaldadas por el contenido del archivo. ¿Deseas continuar?',
+    { titulo: 'Restaurar respaldo', textoConfirmar: 'Sí, restaurar' }
+  ))) return;
+>>>>>>> Stashed changes
 
   fetch(API_BASE + '/api/admin/backups/' + encodeURIComponent(filename) + '/restore', {
     method: 'POST',
@@ -4552,8 +4832,11 @@ function restaurarBackup(filename) {
     });
 }
 
-function eliminarBackup(filename) {
-  if (!window.confirm('¿Eliminar definitivamente el respaldo ' + filename + '?')) return;
+async function eliminarBackup(filename) {
+  if (!(await window.mostrarConfirmacion(
+    '¿Eliminar definitivamente el respaldo ' + filename + '?',
+    { titulo: 'Eliminar respaldo', textoConfirmar: 'Sí, eliminar' }
+  ))) return;
 
   fetch(API_BASE + '/api/admin/backups/' + encodeURIComponent(filename), {
     method: 'DELETE',

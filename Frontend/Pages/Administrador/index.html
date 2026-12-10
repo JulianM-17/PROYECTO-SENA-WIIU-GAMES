@@ -64,6 +64,11 @@
           <span>Inventario</span>
         </button>
 
+        <button class="boton-menu" data-seccion="seccion-marcas-categorias" onclick="cambiarPestana('seccion-marcas-categorias', this); cargarCatalogosAdmin();">
+          <i class="fi fi-rr-tags"></i>
+          <span>Marcas y categorías</span>
+        </button>
+
         <button class="boton-menu" data-seccion="seccion-reparacion" onclick="cambiarPestana('seccion-reparacion', this)">
           <i class="fi fi-rr-bolt"></i>
           <span>Reparación</span>
@@ -591,6 +596,91 @@
         </div>
 
       </section>
+
+<!-- Marcas y categorías -->
+<section id="seccion-marcas-categorias" class="seccion">
+  <div class="cabecera-modulo">
+    <div>
+      <h2>Marcas y categorías</h2>
+      <p>Administra las opciones disponibles para clasificar productos en la tienda.</p>
+    </div>
+    <button class="boton-amarillo" type="button" onclick="cargarCatalogosAdmin()">Actualizar</button>
+  </div>
+
+  <div class="catalogos-admin-grid">
+    <div class="caja-panel">
+      <div class="encabezado-caja">
+        <h3>Categorías</h3>
+      </div>
+      <form class="catalogo-admin-form" id="formCategoriaAdmin" onsubmit="guardarCatalogoAdmin(event, 'categorias')">
+        <input type="hidden" id="categoriaAdminId">
+        <div class="campo-grupo">
+          <label for="categoriaAdminNombre">Nombre de la categoría *</label>
+          <input id="categoriaAdminNombre" type="text" maxlength="40" required placeholder="Ej. Portátiles">
+        </div>
+        <div class="campo-grupo">
+          <label for="categoriaAdminDescripcion">Descripción (opcional)</label>
+          <textarea id="categoriaAdminDescripcion" maxlength="100" rows="2" placeholder="Describe esta categoría"></textarea>
+        </div>
+        <div class="catalogo-admin-form-acciones">
+          <button class="boton-amarillo" id="categoriaAdminGuardar" type="submit">Agregar categoría</button>
+          <button class="btn-texto" id="categoriaAdminCancelar" type="button" hidden onclick="cancelarEdicionCatalogoAdmin('categorias')">Cancelar edición</button>
+        </div>
+      </form>
+      <div class="tabla-responsive">
+        <table class="tabla-panel">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Descripción</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaCategoriasAdmin">
+            <tr><td colspan="4" class="texto-vacio">Cargando categorías...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="caja-panel">
+      <div class="encabezado-caja">
+        <h3>Marcas</h3>
+      </div>
+      <form class="catalogo-admin-form" id="formMarcaAdmin" onsubmit="guardarCatalogoAdmin(event, 'marcas')">
+        <input type="hidden" id="marcaAdminId">
+        <div class="campo-grupo">
+          <label for="marcaAdminNombre">Nombre de la marca *</label>
+          <input id="marcaAdminNombre" type="text" maxlength="20" required placeholder="Ej. ASUS">
+        </div>
+        <div class="campo-grupo">
+          <label for="marcaAdminDescripcion">Descripción (opcional)</label>
+          <textarea id="marcaAdminDescripcion" maxlength="100" rows="2" placeholder="Describe esta marca"></textarea>
+        </div>
+        <div class="catalogo-admin-form-acciones">
+          <button class="boton-amarillo" id="marcaAdminGuardar" type="submit">Agregar marca</button>
+          <button class="btn-texto" id="marcaAdminCancelar" type="button" hidden onclick="cancelarEdicionCatalogoAdmin('marcas')">Cancelar edición</button>
+        </div>
+      </form>
+      <div class="tabla-responsive">
+        <table class="tabla-panel">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Descripción</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaMarcasAdmin">
+            <tr><td colspan="4" class="texto-vacio">Cargando marcas...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- Reparaciones -->
 <section id="seccion-reparacion" class="seccion">

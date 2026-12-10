@@ -754,6 +754,66 @@ body {
   padding: 20px;
 }
 
+.catalogos-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.catalogo-admin-form {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.catalogo-admin-form textarea {
+  resize: vertical;
+}
+
+.catalogo-admin-form-acciones,
+.acciones-catalogo-admin {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.catalogos-admin-grid .tabla-panel {
+  min-width: 540px;
+}
+
+#seccion-marcas-categorias .tabla-panel th {
+  cursor: default;
+  user-select: text;
+}
+
+#seccion-marcas-categorias .tabla-panel th::after {
+  content: none;
+}
+
+.estado-catalogo-admin {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estado-catalogo-admin.activo {
+  border-color: rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+}
+
+.estado-catalogo-admin.inactivo {
+  border-color: rgba(248, 113, 113, 0.3);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fca5a5;
+}
+
 .encabezado-caja {
   display: flex;
   justify-content: space-between;
@@ -1931,6 +1991,10 @@ body {
   .fila-doble {
     grid-template-columns: 1fr;
   }
+
+  .catalogos-admin-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 768px) {
@@ -2260,6 +2324,18 @@ html[data-theme="light"] .panel-notificaciones,
 html[data-theme="light"] .cabecera-notificaciones button {
   background-color: #ffffff;
   color: #1e293b;
+}
+
+html[data-theme="light"] .estado-catalogo-admin.activo {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+html[data-theme="light"] .estado-catalogo-admin.inactivo {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 html[data-theme="light"] .menu-lateral {

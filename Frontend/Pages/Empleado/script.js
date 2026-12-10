@@ -159,6 +159,10 @@ function initializeEmployeePanel() {
     .querySelector(".enlace-rojo")
     .addEventListener("click", logoutEmployee);
 
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") cargarDatosPanel();
+  });
+
   cargarDatosPanel();
 }
 
@@ -545,7 +549,8 @@ function renderWorkshopOrders() {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "boton-tabla";
-      button.dataset.serviceId = order.id;
+      button.dataset[order.source === "appointment" ? "appointmentId" : "serviceId"] =
+        order.id;
       button.dataset.nextStatus =
         order.status === "Pendiente" ? "EN PROCESO" : "COMPLETO";
       button.textContent =
@@ -1129,13 +1134,23 @@ async function guardarRegistroEmpleado(event) {
 }
 
 async function updateWorkshopStatus(event) {
-  const button = event.target.closest("[data-service-id]");
+  const button = event.target.closest("[data-service-id], [data-appointment-id]");
   if (!button) return;
   button.disabled = true;
   try {
-    await employeeRequest(`/workshop-orders/${button.dataset.serviceId}`, {
+    const isAppointment = Boolean(button.dataset.appointmentId);
+    const orderId = isAppointment
+      ? button.dataset.appointmentId
+      : button.dataset.serviceId;
+    const endpoint = isAppointment
+      ? `/workshop-appointments/${orderId}`
+      : `/workshop-orders/${orderId}`;
+    const status = isAppointment && button.dataset.nextStatus === "COMPLETO"
+      ? "COMPLETADA"
+      : button.dataset.nextStatus;
+    await employeeRequest(endpoint, {
       method: "PATCH",
-      body: JSON.stringify({ status: button.dataset.nextStatus }),
+      body: JSON.stringify({ status }),
     });
     await cargarDatosPanel();
     showEmployeeToast("Estado de la orden actualizado.", "success");

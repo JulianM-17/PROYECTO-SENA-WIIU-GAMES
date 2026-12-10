@@ -9,6 +9,9 @@ const filtrosCatalogo = {
 let productosCatalogo = [];
 const productosPorPagina = 20;
 let paginaActual = 1;
+let categoriasActivas = null;
+let marcasActivas = null;
+let errorCargaProductos = false;
 
 const CATEGORIAS_DEFAULT = [
   { nombre_cat: 'Portátiles' },
@@ -171,9 +174,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   configurarFavoritos();
   configurarAgregarAlCarrito();
   await cargarFavoritosDesdeServidor();
-  cargarProductos();
-  cargarCategorias();
-  cargarMarcas();
+  await Promise.all([cargarCategorias(), cargarMarcas()]);
+  await cargarProductos();
 });
 
 function toggleFiltrosCatalogo() {
@@ -189,22 +191,32 @@ async function cargarProductos() {
   const contenedor = document.getElementById('grid-productos');
   if (!contenedor) return;
 
+  errorCargaProductos = false;
   try {
+    if (categoriasActivas === null || marcasActivas === null) {
+      throw new Error('No se pudieron verificar las categorías y marcas activas.');
+    }
+
     const respuesta = await fetch(`${API_URL}/productos`);
     if (!respuesta.ok) {
       throw new Error(`Estado ${respuesta.status}`);
     }
 
     const productos = await respuesta.json();
-    if (!Array.isArray(productos) || productos.length === 0) {
-      throw new Error('Lista vacía');
+    if (!Array.isArray(productos)) {
+      throw new Error('La API devolvió un catálogo con formato inválido.');
     }
 
-    productosCatalogo = productos;
+    productosCatalogo = productos.filter(producto =>
+      categoriasActivas.has(normalizar(producto.nombre_cat)) &&
+      marcasActivas.has(normalizar(producto.nombre_marca))
+    );
     guardarProductosCatalogo(productosCatalogo);
     renderizarProductos();
   } catch (error) {
-    productosCatalogo = PRODUCTOS_DEFAULT;
+    console.error('No se pudo cargar el catálogo desde la API:', error);
+    productosCatalogo = [];
+    errorCargaProductos = true;
     guardarProductosCatalogo(productosCatalogo);
     renderizarProductos();
   }
@@ -341,7 +353,11 @@ function renderizarProductos() {
   const inicio = (paginaActual - 1) * productosPorPagina;
   const productosPagina = productosFiltrados.slice(inicio, inicio + productosPorPagina);
 
-  if (productosCatalogo.length > 0 && productosFiltrados.length === 0) {
+  if (errorCargaProductos) {
+    contenedor.innerHTML = '<p class="mensaje-sin-productos">No se pudo cargar el catálogo. Intenta de nuevo más tarde.</p>';
+  } else if (productosFiltrados.length === 0 && productosCatalogo.length === 0) {
+    contenedor.innerHTML = '<p class="mensaje-sin-productos">No hay productos activos disponibles.</p>';
+  } else if (productosFiltrados.length === 0) {
     contenedor.innerHTML = '<p class="mensaje-sin-productos">No encontramos productos con esos filtros.</p>';
   } else {
     contenedor.innerHTML = productosPagina.map(crearTarjetaProducto).join('');
@@ -873,67 +889,56 @@ async function cargarCategorias() {
   const listaCategorias = document.getElementById('lista-categorias');
   if (!listaCategorias) return;
 
-  let categorias = [];
   try {
     const res = await fetch(`${API_URL}/categorias`);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        categorias = data;
-      }
+    if (!res.ok) {
+      throw new Error(`Estado ${res.status}`);
     }
+    const categorias = await res.json();
+    if (!Array.isArray(categorias)) {
+      throw new Error('La API devolvió una lista de categorías inválida.');
+    }
+
+    categoriasActivas = new Set(categorias.map(categoria => normalizar(categoria.nombre_cat)));
+    listaCategorias.innerHTML = categorias.map(cat => {
+      const catNorm = normalizar(cat.nombre_cat);
+      const estaActiva = filtrosCatalogo.categoria && filtrosCatalogo.categoria === catNorm;
+      return `
+        <li data-categoria="${escapeHtml(catNorm)}" class="${estaActiva ? 'activo' : ''}">
+          <span>${escapeHtml(cat.nombre_cat)}</span>
+        </li>
+      `;
+    }).join('');
   } catch (error) {
-    categorias = CATEGORIAS_DEFAULT;
+    categoriasActivas = null;
+    listaCategorias.innerHTML = '';
+    console.error('No se pudieron cargar las categorías activas:', error);
   }
-
-  if (categorias.length === 0) {
-    categorias = CATEGORIAS_DEFAULT;
-  } else {
-    const nombresExistentes = new Set(categorias.map(c => normalizar(c.nombre_cat)));
-    CATEGORIAS_DEFAULT.forEach(cDefault => {
-      if (!nombresExistentes.has(normalizar(cDefault.nombre_cat))) {
-        categorias.push(cDefault);
-      }
-    });
-  }
-
-  listaCategorias.innerHTML = '';
-  categorias.forEach(cat => {
-    const catNorm = normalizar(cat.nombre_cat);
-    const estaActiva = filtrosCatalogo.categoria && filtrosCatalogo.categoria === catNorm;
-    listaCategorias.innerHTML += `
-      <li data-categoria="${escapeHtml(catNorm)}" class="${estaActiva ? 'activo' : ''}">
-        <span>${escapeHtml(cat.nombre_cat)}</span>
-      </li>
-    `;
-  });
 }
 
 async function cargarMarcas() {
   const contenedorMarcas = document.getElementById('contenedor-marcas');
   if (!contenedorMarcas) return;
 
-  let marcas = [];
   try {
     const res = await fetch(`${API_URL}/marcas`);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        marcas = data.map(m => m.nombre_marca);
-      }
+    if (!res.ok) {
+      throw new Error(`Estado ${res.status}`);
     }
+    const marcas = await res.json();
+    if (!Array.isArray(marcas)) {
+      throw new Error('La API devolvió una lista de marcas inválida.');
+    }
+
+    marcasActivas = new Set(marcas.map(marca => normalizar(marca.nombre_marca)));
+    contenedorMarcas.innerHTML = marcas
+      .map(marca => `<span>${escapeHtml(marca.nombre_marca)}</span>`)
+      .join('');
   } catch (error) {
-    marcas = MARCAS_DEFAULT;
+    marcasActivas = null;
+    contenedorMarcas.innerHTML = '';
+    console.error('No se pudieron cargar las marcas activas:', error);
   }
-
-  if (marcas.length === 0) {
-    marcas = MARCAS_DEFAULT;
-  }
-
-  contenedorMarcas.innerHTML = '';
-  marcas.forEach(marca => {
-    contenedorMarcas.innerHTML += `<span>${escapeHtml(marca)}</span>`;
-  });
 }
 
 function escapeHtml(value) {

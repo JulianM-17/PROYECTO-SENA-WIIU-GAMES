@@ -14,35 +14,65 @@
   let isMenuOpen = false;
   const largeTextElements = new Map();
   let largeTextObserver = null;
+<<<<<<< Updated upstream
   let largeTextScale = loadLargeTextScale();
+=======
+  let confirmationDialogCount = 0;
+  const LARGE_TEXT_SCALE = 1.15;
+>>>>>>> Stashed changes
 
-  window.confirmarCierreSesion = function () {
+  function mostrarDialogoPersonalizado({
+    titulo,
+    mensaje,
+    textoConfirmar,
+    textoCancelar,
+    icono,
+  }) {
     return new Promise((resolve) => {
       const dialog = document.createElement("dialog");
       dialog.className = "confirmacion-sesion-dialog";
-      dialog.setAttribute("aria-labelledby", "confirmacion-sesion-titulo");
-      dialog.setAttribute("aria-describedby", "confirmacion-sesion-mensaje");
+      const dialogId = ++confirmationDialogCount;
+      const tituloId = `confirmacion-sesion-titulo-${dialogId}`;
+      const mensajeId = `confirmacion-sesion-mensaje-${dialogId}`;
+      dialog.setAttribute("aria-labelledby", tituloId);
+      dialog.setAttribute("aria-describedby", mensajeId);
       dialog.innerHTML = `
         <form method="dialog" class="confirmacion-sesion-contenido">
           <div class="confirmacion-sesion-cabecera">
             <span class="confirmacion-sesion-icono" aria-hidden="true">
-              <i class="fi fi-rr-sign-out-alt"></i>
+              <i></i>
             </span>
             <div>
-              <h2 id="confirmacion-sesion-titulo">Cerrar sesión</h2>
-              <p id="confirmacion-sesion-mensaje">¿Estás seguro de que deseas cerrar sesión?</p>
+              <h2 id="${tituloId}"></h2>
+              <p id="${mensajeId}"></p>
             </div>
           </div>
-          <div class="confirmacion-sesion-acciones">
-            <button class="confirmacion-sesion-cancelar" type="submit" value="cancel" autofocus>
-              Cancelar
-            </button>
-            <button class="confirmacion-sesion-confirmar" type="submit" value="confirm">
-              Sí, cerrar sesión
-            </button>
-          </div>
+          <div class="confirmacion-sesion-acciones"></div>
         </form>
       `;
+
+      dialog.querySelector(`#${tituloId}`).textContent = titulo;
+      dialog.querySelector(`#${mensajeId}`).textContent = mensaje;
+      dialog.querySelector(".confirmacion-sesion-icono i").className = icono;
+
+      const acciones = dialog.querySelector(".confirmacion-sesion-acciones");
+      if (textoCancelar) {
+        const botonCancelar = document.createElement("button");
+        botonCancelar.className = "confirmacion-sesion-cancelar";
+        botonCancelar.type = "submit";
+        botonCancelar.value = "cancel";
+        botonCancelar.autofocus = true;
+        botonCancelar.textContent = textoCancelar;
+        acciones.appendChild(botonCancelar);
+      }
+
+      const botonConfirmar = document.createElement("button");
+      botonConfirmar.className = "confirmacion-sesion-confirmar";
+      botonConfirmar.type = "submit";
+      botonConfirmar.value = "confirm";
+      botonConfirmar.autofocus = !textoCancelar;
+      botonConfirmar.textContent = textoConfirmar;
+      acciones.appendChild(botonConfirmar);
 
       dialog.addEventListener("close", () => {
         const confirmed = dialog.returnValue === "confirm";
@@ -53,6 +83,52 @@
       document.body.appendChild(dialog);
       dialog.showModal();
     });
+  }
+
+  window.mostrarConfirmacion = function (
+    mensaje,
+    {
+      titulo = "Confirmar acción",
+      textoConfirmar = "Sí, continuar",
+      textoCancelar = "Cancelar",
+      icono = "fi fi-rr-exclamation",
+    } = {},
+  ) {
+    return mostrarDialogoPersonalizado({
+      titulo,
+      mensaje,
+      textoConfirmar,
+      textoCancelar,
+      icono,
+    });
+  };
+
+  window.mostrarMensaje = function (
+    mensaje,
+    {
+      titulo = "Aviso",
+      textoAceptar = "Entendido",
+      icono = "fi fi-rr-info",
+    } = {},
+  ) {
+    return mostrarDialogoPersonalizado({
+      titulo,
+      mensaje,
+      textoConfirmar: textoAceptar,
+      textoCancelar: "",
+      icono,
+    });
+  };
+
+  window.confirmarCierreSesion = function () {
+    return window.mostrarConfirmacion(
+      "¿Estás seguro de que deseas cerrar sesión?",
+      {
+        titulo: "Cerrar sesión",
+        textoConfirmar: "Sí, cerrar sesión",
+        icono: "fi fi-rr-sign-out-alt",
+      },
+    );
   };
 
   function loadPreferences() {
@@ -746,8 +822,9 @@
               );
             } catch (error) {
               console.error("No se pudieron eliminar los favoritos:", error);
-              window.alert(
+              await window.mostrarMensaje(
                 error.message || "No se pudieron eliminar tus favoritos.",
+                { titulo: "No se pudieron eliminar los favoritos" },
               );
               return;
             }
