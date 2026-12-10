@@ -366,6 +366,15 @@ document.addEventListener("DOMContentLoaded", async () => {
           : "El teléfono debe tener entre 7 y 20 caracteres y al menos 7 dígitos.",
       inputMessage: "El teléfono no admite letras.",
     },
+    "colombian-phone": {
+      normalize: (value) => value.replace(/\D/g, "").slice(0, 10),
+      hasInvalidCharacters: (value) => /\D/.test(value),
+      validate: (value) =>
+        /^\d{10}$/.test(value)
+          ? ""
+          : "Ingresa exactamente 10 dígitos para Colombia.",
+      inputMessage: "El teléfono colombiano solo admite números.",
+    },
     document: {
       normalize: (value) => value.replace(/[^\p{L}\p{N}.-]/gu, ""),
       hasInvalidCharacters: (value) => /[^\p{L}\p{N}.-]/u.test(value),
@@ -1109,7 +1118,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("dir-input-tipo").value = dir.tipo;
     document.getElementById("dir-input-nombre").value = dir.nombre;
     document.getElementById("dir-input-detalle").value = dir.detalle;
-    document.getElementById("dir-input-telefono").value = dir.telefono;
+    const savedPhoneDigits = String(dir.telefono || "").replace(/\D/g, "");
+    const nationalPhoneDigits =
+      savedPhoneDigits.startsWith("57") && savedPhoneDigits.length > 10
+        ? savedPhoneDigits.slice(2)
+        : savedPhoneDigits;
+    document.getElementById("dir-input-telefono").value =
+      nationalPhoneDigits.slice(0, 10);
     document.getElementById("dir-input-principal").checked = dir.principal;
 
     openModal("modal-direccion");
@@ -1172,7 +1187,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       const inputTelefono = document.getElementById("dir-input-telefono");
       const nombre = inputNombre.value.trim();
       const detalle = inputDetalle.value.trim();
-      const telefono = inputTelefono.value.trim();
+      const telefonoNacional = inputTelefono.value.trim();
+      const telefono = `+57${telefonoNacional}`;
       const principal = document.getElementById("dir-input-principal").checked;
 
       let valido = true;
@@ -1190,7 +1206,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         inputDetalle.classList.remove("input-error");
       }
 
-      if (!telefono) {
+      if (!telefonoNacional) {
         inputTelefono.classList.add("input-error");
         valido = false;
       } else {

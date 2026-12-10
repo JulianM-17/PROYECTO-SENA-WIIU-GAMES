@@ -821,6 +821,30 @@ body {
   border-color: var(--yellow);
 }
 
+.entrada-telefono-colombia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prefijo-telefono-colombia {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: #f8fafc;
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.entrada-telefono-colombia .entrada-formulario {
+  flex: 1;
+  min-width: 0;
+}
+
 .barra-seguridad-password {
   height: 6px;
   margin-top: 2px;
@@ -2763,6 +2787,7 @@ html[data-theme="light"] .tarjeta-modal {
 
 html[data-theme="light"] .valor-dato-perfil,
 html[data-theme="light"] .entrada-formulario,
+html[data-theme="light"] .prefijo-telefono-colombia,
 html[data-theme="light"] .seguimiento-input,
 html[data-theme="light"] .garantia-form input,
 html[data-theme="light"] .garantia-form select,
@@ -2908,6 +2933,7 @@ body.a11y-mode-dark-mode .tarjeta-modal .pie-modal {
 
 html[data-theme="dark"] .valor-dato-perfil,
 html[data-theme="dark"] .entrada-formulario,
+html[data-theme="dark"] .prefijo-telefono-colombia,
 html[data-theme="dark"] .seguimiento-input,
 html[data-theme="dark"] .garantia-form input,
 html[data-theme="dark"] .garantia-form select,
@@ -2918,6 +2944,7 @@ html[data-theme="dark"] .pedido-img-emoji,
 html[data-theme="dark"] .timeline-paso,
 body.a11y-mode-dark-mode .valor-dato-perfil,
 body.a11y-mode-dark-mode .entrada-formulario,
+body.a11y-mode-dark-mode .prefijo-telefono-colombia,
 body.a11y-mode-dark-mode .seguimiento-input,
 body.a11y-mode-dark-mode .garantia-form input,
 body.a11y-mode-dark-mode .garantia-form select,

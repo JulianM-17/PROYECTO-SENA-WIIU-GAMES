@@ -1249,16 +1249,27 @@
             />
           </div>
           <div class="campo-formulario">
-            <label class="etiqueta-formulario">Teléfono de contacto</label>
-            <input
-              type="tel"
-              id="dir-input-telefono"
-              class="entrada-formulario"
-              data-validation="phone"
-              placeholder="Ej: +57 310 456 7890"
-              maxlength="20"
-              required
-            />
+            <label class="etiqueta-formulario" for="dir-input-telefono"
+              >Teléfono de contacto · Colombia (+57)</label
+            >
+            <div class="entrada-telefono-colombia">
+              <span
+                class="prefijo-telefono-colombia"
+                aria-label="Código telefónico de Colombia"
+                >+57</span
+              >
+              <input
+                type="tel"
+                id="dir-input-telefono"
+                class="entrada-formulario"
+                data-validation="colombian-phone"
+                inputmode="numeric"
+                autocomplete="tel-national"
+                placeholder="Ej: 310 456 7890"
+                maxlength="10"
+                required
+              />
+            </div>
           </div>
           <div class="campo-formulario-casilla">
             <input type="checkbox" id="dir-input-principal" />
