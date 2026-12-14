@@ -46,6 +46,9 @@ function mostrarToast(tipo, mensaje) {
 
 // Navegación entre secciones
 function cambiarPestana(idSeccion, botonClickeado) {
+  var menuLateral = document.querySelector('.menu-lateral');
+  if (menuLateral) menuLateral.classList.remove('menu-movil-abierto');
+
   // 1. Ocultar todas las secciones
   var secciones = document.querySelectorAll('.seccion');
   for (var i = 0; i < secciones.length; i++) {
@@ -56,6 +59,9 @@ function cambiarPestana(idSeccion, botonClickeado) {
   var seccionDestino = document.getElementById(idSeccion);
   if (seccionDestino) {
     seccionDestino.classList.add('visible');
+    seccionDestino.querySelectorAll('.tabla-panel tbody tr').forEach(function(fila) {
+      aplicarEtiquetasMoviles(fila);
+    });
     seccionDestino.querySelectorAll('tbody').forEach(function(tbody) {
       actualizarPaginacionAdmin(tbody, false);
     });
@@ -96,10 +102,14 @@ function irAVentasAdmin() {
 function toggleMenuMovil() {
   var navegacion = document.getElementById('menuNavegacion');
   var botonHamburguesa = document.querySelector('.boton-hamburguesa');
+  var menuLateral = document.querySelector('.menu-lateral');
   if (!navegacion || !botonHamburguesa) return;
 
   if (window.matchMedia('(max-width: 768px)').matches) {
     var abierto = navegacion.classList.toggle('abierto');
+    if (menuLateral) {
+      menuLateral.classList.toggle('menu-movil-abierto', abierto);
+    }
     botonHamburguesa.setAttribute('aria-expanded', String(abierto));
     botonHamburguesa.setAttribute(
       'aria-label',
@@ -2903,7 +2913,8 @@ function renderizarGraficoVentas(tendencia) {
     titulo.textContent = coordenada.punto.date + ': $ ' + formatoMoneda.format(coordenada.punto.value);
     grupo.appendChild(titulo);
   });
-  var frecuenciaEtiquetas = Math.max(1, Math.ceil(coordenadas.length / 7));
+  var cantidadEtiquetas = window.innerWidth <= 480 ? 4 : 7;
+  var frecuenciaEtiquetas = Math.max(1, Math.ceil(coordenadas.length / cantidadEtiquetas));
   coordenadas.forEach(function(coordenada, indice) {
     if (indice % frecuenciaEtiquetas !== 0 && indice !== coordenadas.length - 1) return;
     var ancla = coordenadas.length === 1
@@ -3778,8 +3789,21 @@ function poblarTabla(idTbody, datos, generarFila) {
   for (var i = 0; i < datos.length; i++) {
     var fila = document.createElement('tr');
     fila.innerHTML = generarFila(datos[i]);
+    aplicarEtiquetasMoviles(fila);
     tbody.appendChild(fila);
   }
+}
+
+function aplicarEtiquetasMoviles(fila) {
+  if (!fila) return;
+  var tabla = fila.closest('table');
+  if (!tabla) return;
+  var encabezados = Array.from(tabla.querySelectorAll('thead th'));
+  Array.from(fila.children).forEach(function(celda, indice) {
+    if (encabezados[indice]) {
+      celda.dataset.label = encabezados[indice].textContent.trim();
+    }
+  });
 }
 
 // Guardar datos de los formularios
