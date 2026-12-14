@@ -178,6 +178,7 @@ document.addEventListener("DOMContentLoaded", () => {
         product.unitCount > 1
           ? `Unidad ${product.unitNumber} de ${product.unitCount}`
           : "",
+        product.serialNumber ? `S/N ${product.serialNumber}` : "",
         product.warrantyCode ? `Código ${product.warrantyCode}` : "",
         `Cantidad ${product.quantity}`,
         `Código ${unitReference}`,

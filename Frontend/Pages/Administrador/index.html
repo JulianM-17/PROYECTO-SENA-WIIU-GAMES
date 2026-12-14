@@ -61,6 +61,11 @@
           <span>Inventario</span>
         </button>
 
+        <button class="boton-menu" data-seccion="seccion-pedidos-proveedor" onclick="cambiarPestana('seccion-pedidos-proveedor', this); cargarPedidosProveedor();">
+          <i class="fi fi-rr-truck-side"></i>
+          <span>Pedidos a proveedor</span>
+        </button>
+
         <button class="boton-menu" data-seccion="seccion-marcas-categorias" onclick="cambiarPestana('seccion-marcas-categorias', this); cargarCatalogosAdmin();">
           <i class="fi fi-rr-tags"></i>
           <span>Marcas y categorías</span>
@@ -494,14 +499,14 @@
         <div class="cabecera-modulo">
           <div>
             <h2>Gestión de Garantías</h2>
-            <p>Las compras pagadas registran automáticamente una garantía de seis meses por producto.</p>
+            <p>Cada producto recibe automáticamente una garantía de seis meses desde que se entrega al cliente.</p>
           </div>
           <span class="etiqueta-azul">Cobertura automática · 6 meses</span>
         </div>
 
         <div class="caja-panel">
           <div class="barra-filtros">
-            <input type="text" class="input-filtro" placeholder="Buscar por cliente o producto..." oninput="filtrarTabla('tablaGarantiasBody', this.value)">
+            <input type="text" class="input-filtro" placeholder="Buscar por cliente, producto o serial..." oninput="filtrarTabla('tablaGarantiasBody', this.value)">
             <select class="select-filtro" onchange="filtrarEstadoTabla('tablaGarantiasBody', this.value, 5)">
               <option value="">Todos los estados</option>
               <option value="Recibida">Recibida</option>
@@ -518,8 +523,8 @@
               <tr>
                 <th>ID Garantía</th>
                 <th>Cliente</th>
-                <th>Producto</th>
-                <th>Fecha Compra</th>
+                <th>Producto / Serial</th>
+                <th>Entrega</th>
                 <th>Vencimiento</th>
                 <th>Estado</th>
                 <th>Descripción del cambio</th>
@@ -528,7 +533,7 @@
             </thead>
             <tbody id="tablaGarantiasBody">
               <tr>
-                <td colspan="8" class="texto-vacio">Las garantías aparecerán aquí al confirmarse las compras.</td>
+                <td colspan="8" class="texto-vacio">Las garantías aparecerán aquí cuando los productos se entreguen al cliente.</td>
               </tr>
             </tbody>
             </table>
@@ -584,7 +589,7 @@
         <div class="cabecera-modulo">
           <div>
             <h2>Inventario de Productos</h2>
-            <p>Consulta el stock total disponible entre todas las sucursales.</p>
+            <p>Consulta el stock disponible en la tienda.</p>
           </div>
           <button class="boton-amarillo" onclick="abrirModal('inventario')">+ Agregar Producto</button>
         </div>
@@ -606,12 +611,7 @@
 
         <div class="caja-panel">
           <div class="barra-filtros">
-            <div hidden aria-hidden="true">
-              <label for="filtroSucursalInventario">Sucursal de ingreso:</label>
-              <select id="filtroSucursalInventario" class="select-filtro" aria-label="Sucursal donde ingresar stock" disabled>
-                <option value="">Cargando sucursales...</option>
-              </select>
-            </div>
+
             <input type="text" class="input-filtro" placeholder="Buscar por título, SKU o categoría..." oninput="filtrarTabla('tablaInventarioBody', this.value)">
             <select class="select-filtro" onchange="filtrarEstadoTabla('tablaInventarioBody', this.value, 2)">
               <option value="">Todas las categorías</option>
@@ -647,7 +647,96 @@
 
       </section>
 
+<<<<<<< Updated upstream
 <!-- Catálogos -->
+=======
+<!-- Pedidos a proveedor -->
+<section id="seccion-pedidos-proveedor" class="seccion">
+
+        <div class="cabecera-modulo">
+          <div>
+            <h2>Pedidos a Proveedor</h2>
+            <p>Registra la compra al proveedor de los productos vendidos por encargo. Cuando lleguen, la tienda escanea su serial en "Pedidos y Entregas".</p>
+          </div>
+          <button type="button" class="boton-amarillo" onclick="abrirModalProveedor()">+ Nuevo proveedor</button>
+        </div>
+
+        <div class="fila-tarjetas">
+          <div class="tarjeta-resumen">
+            <span>Unidades por pedir</span>
+            <h2 id="provUnidadesPorPedir">0</h2>
+          </div>
+          <div class="tarjeta-resumen">
+            <span>Unidades en camino</span>
+            <h2 id="provUnidadesEnCamino">0</h2>
+          </div>
+          <div class="tarjeta-resumen">
+            <span>Comprado este mes</span>
+            <h2 id="provCompradoMes">$ 0</h2>
+          </div>
+        </div>
+
+        <form class="caja-panel formulario-pedido-proveedor" id="formPedidoProveedor" novalidate>
+          <h3 class="titulo-caja-proveedor">Nuevo pedido</h3>
+          <div class="campos-pedido-proveedor">
+            <div class="campo-pedido-proveedor">
+              <label for="provProveedor">Proveedor</label>
+              <div class="fila-select-proveedor">
+                <select id="provProveedor" class="select-filtro"></select>
+                <button type="button" class="boton-agregar-proveedor" onclick="abrirModalProveedor()" title="Registrar un proveedor nuevo" aria-label="Registrar un proveedor nuevo">+</button>
+              </div>
+            </div>
+            <label class="campo-pedido-proveedor">
+              <span>Método de pago</span>
+              <select id="provMetodoPago" class="select-filtro">
+                <option value="TRANSFERENCIA">Transferencia</option>
+                <option value="EFECTIVO">Efectivo</option>
+                <option value="TARJETA">Tarjeta</option>
+              </select>
+            </label>
+            <label class="campo-pedido-proveedor campo-notas-proveedor">
+              <span>Notas (opcional)</span>
+              <input type="text" id="provNotas" class="input-filtro" maxlength="200" placeholder="Ej. Factura FV-1234, llega el jueves">
+            </label>
+          </div>
+
+          <div class="lista-por-pedir" id="listaUnidadesPorPedir">
+            <p class="texto-vacio">Cargando productos por pedir...</p>
+          </div>
+
+          <div class="pie-pedido-proveedor">
+            <p id="resumenPedidoProveedor">Selecciona las unidades que vas a pedir.</p>
+            <button type="submit" class="boton-amarillo" id="botonRegistrarPedidoProveedor" disabled>Registrar pedido</button>
+          </div>
+        </form>
+
+        <div class="caja-panel">
+          <h3 class="titulo-caja-proveedor">Historial de pedidos</h3>
+          <div class="tabla-responsive">
+            <table class="tabla-panel">
+            <thead>
+              <tr>
+                <th>Orden</th>
+                <th>Fecha</th>
+                <th>Proveedor</th>
+                <th>Productos</th>
+                <th>Recibidas</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="tablaPedidosProveedorBody">
+              <tr>
+                <td colspan="6" class="texto-vacio">Aún no hay pedidos a proveedor.</td>
+              </tr>
+            </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+<!-- Marcas y categorías -->
+>>>>>>> Stashed changes
 <section id="seccion-marcas-categorias" class="seccion">
   <div class="cabecera-modulo">
     <div>
@@ -1104,6 +1193,68 @@
       </form>
     </div>
   </div>
+
+  <dialog class="modal-detalle-servicio modal-proveedor" id="modalProveedor" aria-labelledby="modalProveedorTitulo">
+    <form class="caja-modal-detalle" id="formProveedor" novalidate>
+      <header class="cabecera-modal-detalle">
+        <div>
+          <p>No necesita cuenta para entrar a la página</p>
+          <h2 id="modalProveedorTitulo">Nuevo proveedor</h2>
+        </div>
+        <button type="button" class="btn-cerrar-detalle" onclick="cerrarModalProveedor()" aria-label="Cerrar">&times;</button>
+      </header>
+      <div class="contenido-modal-detalle campos-proveedor">
+        <div class="campo-grupo campo-proveedor-ancho">
+          <label for="proveedorNombre">Nombre o razón social <span class="obligatorio">*</span></label>
+          <input type="text" id="proveedorNombre" maxlength="60" required placeholder="Ej. Distribuciones Tech SAS">
+          <small class="error-campo-proveedor" data-error-proveedor="name"></small>
+        </div>
+        <div class="campo-grupo">
+          <label for="proveedorTipoDoc">Tipo de documento <span class="obligatorio">*</span></label>
+          <select id="proveedorTipoDoc" required>
+            <option value="NIT">NIT (empresa)</option>
+            <option value="CC">Cédula de ciudadanía</option>
+            <option value="CE">Cédula de extranjería</option>
+          </select>
+          <small class="error-campo-proveedor" data-error-proveedor="documentType"></small>
+        </div>
+        <div class="campo-grupo">
+          <label for="proveedorDocumento">Número de documento <span class="obligatorio">*</span></label>
+          <input type="text" id="proveedorDocumento" maxlength="20" required inputmode="numeric" placeholder="Ej. 900123456-7">
+          <small class="error-campo-proveedor" data-error-proveedor="documentNumber"></small>
+        </div>
+        <div class="campo-grupo">
+          <label for="proveedorTelefono">Teléfono <span class="obligatorio">*</span></label>
+          <input type="tel" id="proveedorTelefono" maxlength="20" required placeholder="Ej. 601 222 3344">
+          <small class="error-campo-proveedor" data-error-proveedor="phone"></small>
+        </div>
+        <div class="campo-grupo">
+          <label for="proveedorCorreo">Correo electrónico <span class="obligatorio">*</span></label>
+          <input type="email" id="proveedorCorreo" maxlength="120" required placeholder="ventas@proveedor.com">
+          <small class="error-campo-proveedor" data-error-proveedor="email"></small>
+        </div>
+        <div class="campo-grupo">
+          <label for="proveedorDepartamento">Departamento <span class="obligatorio">*</span></label>
+          <select id="proveedorDepartamento" required></select>
+          <small class="error-campo-proveedor" data-error-proveedor="department"></small>
+        </div>
+        <div class="campo-grupo">
+          <label for="proveedorCiudad">Ciudad (opcional)</label>
+          <select id="proveedorCiudad"></select>
+          <small class="error-campo-proveedor" data-error-proveedor="city"></small>
+        </div>
+        <div class="campo-grupo campo-proveedor-ancho">
+          <label for="proveedorDireccion">Dirección (opcional)</label>
+          <input type="text" id="proveedorDireccion" maxlength="40" placeholder="Ej. Zona Industrial, Bodega 4">
+          <small class="error-campo-proveedor" data-error-proveedor="address"></small>
+        </div>
+      </div>
+      <footer class="pie-modal-detalle">
+        <button type="button" class="btn-cancelar-proveedor" onclick="cerrarModalProveedor()">Cancelar</button>
+        <button type="submit" class="boton-amarillo" id="botonGuardarProveedor">Guardar proveedor</button>
+      </footer>
+    </form>
+  </dialog>
 
   <dialog class="modal-detalle-servicio" id="modalDetalleServicio" aria-labelledby="modalDetalleTitulo">
     <div class="caja-modal-detalle">

@@ -114,6 +114,7 @@ CREATE TABLE producto (
     color VARCHAR(15) NULL,
     descripcion VARCHAR(100) NOT NULL,
     precio DECIMAL(14 , 6) NOT NULL,
+    requiere_serial TINYINT(1) NOT NULL DEFAULT 1,
     estado ENUM('ACTIVO', 'INACTIVO') NOT NULL DEFAULT 'ACTIVO',
     fecha_creacion DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT chk_precio_producto CHECK (precio >= 0)
@@ -272,6 +273,30 @@ CREATE TABLE detalle_compra (
     subtotal DECIMAL(14 , 6) NOT NULL,
     CONSTRAINT chk_cantidad_det_compra CHECK (cantidad > 0),
     CONSTRAINT chk_precio_det_compra CHECK (precio_unitario >= 0)
+);
+
+-- Una fila por producto físico vendido: su serial se registra al llegar del proveedor
+-- y la garantía empieza en fecha_entrega.
+CREATE TABLE unidad_producto (
+    id_unidad INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id_detalle_venta INT NOT NULL,
+    FOREIGN KEY (id_detalle_venta) REFERENCES detalle_venta (id_detalle_venta),
+    id_producto INT NOT NULL,
+    FOREIGN KEY (id_producto) REFERENCES producto (id_producto),
+    id_detalle_compra INT NULL,
+    FOREIGN KEY (id_detalle_compra) REFERENCES detalle_compra (id_detalle_compra),
+    numero_serie VARCHAR(60) NULL,
+    estado ENUM('PENDIENTE', 'PEDIDO', 'RECIBIDO', 'ENTREGADO', 'ANULADO') NOT NULL DEFAULT 'PENDIENTE',
+    fecha_pedido DATETIME NULL,
+    fecha_recepcion DATETIME NULL,
+    fecha_entrega DATETIME NULL,
+    id_empleado_recepcion INT NULL,
+    FOREIGN KEY (id_empleado_recepcion) REFERENCES usuario (id_usuario),
+    id_empleado_entrega INT NULL,
+    FOREIGN KEY (id_empleado_entrega) REFERENCES usuario (id_usuario),
+    UNIQUE KEY uq_unidad_detalle_venta (id_detalle_venta),
+    UNIQUE KEY uq_unidad_serial_producto (id_producto, numero_serie),
+    INDEX idx_unidad_estado (estado)
 );
 
 CREATE TABLE detalle_cotizacion (

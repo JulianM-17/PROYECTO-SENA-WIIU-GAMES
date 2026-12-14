@@ -1653,6 +1653,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (order.status !== "PAGADA") {
       return "No disponible: el pedido no está confirmado.";
     }
+    if (["PENDIENTE", "PEDIDO", "RECIBIDO"].includes(item.unitStatus)) {
+      return item.unitStatus === "RECIBIDO"
+        ? "Tu producto está listo para entrega; la garantía de 6 meses empieza cuando lo recibas."
+        : "En camino desde el proveedor; la garantía de 6 meses empieza cuando lo recibas.";
+    }
     if (!Number.isFinite(daysRemaining)) {
       return "No hay información del plazo de garantía.";
     }
@@ -1863,6 +1868,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <td>
               ${escapeHtml(item.name)}
               ${item.unitCount > 1 ? `<small>Unidad ${Number(item.unitNumber)} de ${Number(item.unitCount)}</small>` : ""}
+              ${item.serialNumber ? `<small>N.º de serie: ${escapeHtml(item.serialNumber)}</small>` : ""}
             </td>
             <td class="number">${Number(item.quantity)}</td>
             <td class="number">${formatCOP(item.unitPrice)}</td>
@@ -1887,6 +1893,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             th { background: #0b1f3a; color: white; text-align: left; padding: 10px; }
             td { border-bottom: 1px solid #dfe5ec; padding: 10px; }
             td.number { text-align: right; white-space: nowrap; }
+            td small { display: block; margin-top: 3px; color: #52606d; }
             .total { margin-top: 16px; text-align: right; font-size: 18px; }
             .total strong { color: #0b1f3a; }
             @media print { body { margin: 12mm; } }
@@ -2199,6 +2206,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <td style="padding: 12px 8px 12px 0;">
                   ${escapeHtml(item.name)}
                   ${item.unitCount > 1 ? `<small style="display: block; margin-top: 4px; color: var(--text-muted);">Unidad ${Number(item.unitNumber)} de ${Number(item.unitCount)}</small>` : ""}
+                  ${item.serialNumber ? `<small style="display: block; margin-top: 4px; color: var(--text-muted); font-family: Consolas, 'Courier New', monospace;">N.º de serie: ${escapeHtml(item.serialNumber)}</small>` : ""}
                   <small style="display: block; margin-top: 4px; color: ${warrantyIsActive ? "#047857" : "#b42318"};">
                     Garantía: ${escapeHtml(warrantyStatusLabel(order, item))}
                   </small>

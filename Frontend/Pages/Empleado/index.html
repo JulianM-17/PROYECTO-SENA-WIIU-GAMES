@@ -42,6 +42,12 @@
           <span>Punto de Venta (POS)</span>
         </button>
 
+        <button class="boton-menu" onclick="cambiarPestana('vista-entregas', this)">
+          <i class="fi fi-rr-box-alt"></i>
+          <span>Pedidos y Entregas</span>
+          <span class="contador-menu" id="contadorEntregas" hidden></span>
+        </button>
+
         <button class="boton-menu" onclick="cambiarPestana('vista-garantias', this)">
           <i class="fi fi-rr-shield-check"></i>
           <span>Garantías</span>
@@ -110,16 +116,7 @@
             <div class="caja-vacia-pos" id="contenedorProductosPos">
               <p>No hay productos disponibles en el inventario</p>
             </div>
-<<<<<<< Updated upstream
             <nav class="paginacion-pos" id="paginacionPos" aria-label="Páginas de productos" hidden></nav>
-=======
-            <nav
-              class="paginacion-pos"
-              id="paginacionProductosPos"
-              aria-label="Paginación de productos"
-              hidden
-            ></nav>
->>>>>>> Stashed changes
           </div>
 
           <div class="tarjeta-orden-caja">
@@ -179,9 +176,21 @@
         <div class="cabecera-modulo-con-boton">
           <div>
             <h2>Garantías por compra</h2>
-            <p>Cada compra pagada registra automáticamente una cobertura de seis meses por producto.</p>
+            <p>Cada producto recibe automáticamente una cobertura de seis meses desde que se entrega al cliente.</p>
           </div>
         </div>
+
+        <form class="caja-blanca buscador-serial" id="formBuscarSerial" role="search">
+          <label for="buscarSerial">
+            <i class="fi fi-rr-barcode-read" aria-hidden="true"></i>
+            ¿El cliente volvió con un producto? Escanea su serial para ver la garantía
+          </label>
+          <div class="fila-buscador-serial">
+            <input type="search" id="buscarSerial" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Escanea o escribe el número de serie...">
+            <button type="submit" class="boton-amarillo">Buscar</button>
+          </div>
+          <div class="resultado-serial" id="resultadoSerial" aria-live="polite"></div>
+        </form>
 
         <div class="caja-blanca">
           <div class="tabla-responsive">
@@ -191,7 +200,8 @@
                   <th>ID Garantía</th>
                   <th>Cliente</th>
                   <th>Producto</th>
-                  <th>Fecha Compra</th>
+                  <th>Serial</th>
+                  <th>Entrega</th>
                   <th>Vencimiento</th>
                   <th>Estado</th>
                   <th>Comprobante</th>
@@ -199,7 +209,7 @@
               </thead>
               <tbody id="tablaGarantiasBody">
                 <tr>
-                  <td colspan="7" class="mensaje-vacio">No hay garantías registradas</td>
+                  <td colspan="8" class="mensaje-vacio">No hay garantías registradas</td>
                 </tr>
               </tbody>
             </table>
@@ -348,7 +358,24 @@
     </div>
   </div>
 
-  <div id="notificacionesEmpleado" class="contenedor-toast notificaciones-empleado" aria-live="polite"></div>
+  <div class="fondo-modal-empleado" id="modalSerial">
+    <div class="caja-modal-empleado" role="dialog" aria-modal="true" aria-labelledby="modalSerialTitulo">
+      <div class="cabecera-modal-empleado">
+        <h3 id="modalSerialTitulo">Escanear serial</h3>
+        <button type="button" class="btn-cerrar-modal" onclick="cerrarModalSerial()" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="formSerial" novalidate>
+        <p class="descripcion-modal-serial" id="modalSerialDescripcion"></p>
+        <div class="cuerpo-modal-empleado" id="modalSerialCampos"></div>
+        <div class="pie-modal-empleado">
+          <button type="button" class="btn-cancelar-modal" id="modalSerialCancelar" onclick="cerrarModalSerial()">Cancelar</button>
+          <button type="submit" class="boton-amarillo" id="modalSerialConfirmar">Confirmar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="notificacionesEmpleado"class="contenedor-toast notificaciones-empleado" aria-live="polite"></div>
   <script src="script.js"></script>
   <script src="../../Scripts/accessibility.js" defer></script>
   <script src="../../Scripts/contactanos.js" defer></script>

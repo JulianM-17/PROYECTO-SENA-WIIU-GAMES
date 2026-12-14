@@ -919,8 +919,7 @@ var descuentosDisponibles = [];
 var descuentoEdicion = null;
 var tecnicosDisponibles = [];
 var productosDisponibles = [];
-var sucursalesDisponibles = [];
-var sucursalSeleccionadaAdmin = null;
+
 var productoInventarioEdicion = null;
 var detallesOrdenServicio = new Map();
 var detalleOrdenAbiertaAdmin = null;
@@ -1213,13 +1212,6 @@ function abrirModal(tipo, productoId) {
 
   if (tipo === 'ventas') {
     titulo.textContent = 'Registrar nueva venta';
-    var opcionesSucursalesVenta = sucursalesDisponibles.map(function(sucursal) {
-      var selected = String(sucursal.id) === String(sucursalSeleccionadaAdmin)
-        ? ' selected'
-        : '';
-      return '<option value="' + escaparHtmlAdmin(sucursal.id) + '"' + selected + '>' +
-        escaparHtmlAdmin(sucursal.name) + '</option>';
-    }).join('');
     campos.innerHTML = `
       <div class="campo-grupo venta-cliente-buscador">
         <label for="ventaClienteBuscar">Cliente:</label>
@@ -1239,12 +1231,7 @@ function abrirModal(tipo, productoId) {
         <input type="hidden" id="ventaCliente">
         <div id="ventaClienteSugerencias" class="venta-cliente-sugerencias" role="listbox" hidden></div>
       </div>
-      <div class="campo-grupo">
-        <label for="ventaSucursal">Sucursal:</label>
-        <select id="ventaSucursal" required>
-          <option value="">Selecciona una sucursal</option>${opcionesSucursalesVenta}
-        </select>
-      </div>
+
       <div class="campo-grupo">
         <label for="ventaMetodoPago">Método de pago:</label>
         <select id="ventaMetodoPago" required>
@@ -1257,7 +1244,7 @@ function abrirModal(tipo, productoId) {
       <div class="campo-grupo">
         <label for="ventaTipo">Tipo de venta:</label>
         <select id="ventaTipo" required onchange="actualizarCamposEntregaVentaAdmin()">
-          <option value="SUCURSAL">Venta en sucursal</option>
+          <option value="SUCURSAL">Venta en tienda</option>
           <option value="DOMICILIO">Domicilio</option>
         </select>
       </div>
@@ -1400,7 +1387,14 @@ function abrirModal(tipo, productoId) {
         <input type="text" id="campo_color" maxlength="15" value="${valorCampo(producto && producto.color)}" placeholder="Ej. Negro">
       </div>
       <div class="campo-grupo">
-        <label>Unidades en la sucursal seleccionada:</label>
+        <label for="campo_requiere_serial">Número de serie:</label>
+        <select id="campo_requiere_serial">
+          <option value="1"${producto && Number(producto.requiresSerial) === 0 ? '' : ' selected'}>Se escanea al recibir y entregar</option>
+          <option value="0"${producto && Number(producto.requiresSerial) === 0 ? ' selected' : ''}>No tiene serial (cables, accesorios)</option>
+        </select>
+      </div>
+      <div class="campo-grupo">
+        <label>Unidades en stock:</label>
         <input type="number" id="campo4" required min="0" max="2147483647" step="1" value="${valorCampo(stockSucursal)}" placeholder="Ej. 10">
       </div>
       <div class="campo-grupo">
@@ -2054,10 +2048,6 @@ function mostrarErroresRespuestaModal(data) {
   }
   mostrarToast('error', data && data.message ? data.message : 'No se pudo guardar el registro.');
   var primerCampoInvalido = document.querySelector('#formularioDinamico .campo-invalido');
-  var campoSucursal = document.getElementById('filtroSucursalInventario');
-  if (!primerCampoInvalido && campoSucursal?.classList.contains('campo-invalido')) {
-    primerCampoInvalido = campoSucursal;
-  }
   primerCampoInvalido?.focus();
 }
 
@@ -2072,15 +2062,6 @@ function limpiarErroresModal() {
   });
   var mensajes = formulario.querySelectorAll('.mensaje-error-campo');
   mensajes.forEach(function(m) { m.remove(); });
-  var sucursal = document.getElementById('filtroSucursalInventario');
-  if (sucursal) {
-    sucursal.classList.remove('campo-invalido');
-    sucursal.removeAttribute('aria-invalid');
-    sucursal.removeAttribute('aria-describedby');
-    if (sucursal.nextElementSibling?.classList.contains('mensaje-error-campo')) {
-      sucursal.nextElementSibling.remove();
-    }
-  }
 }
 
 function cerrarModal() {
@@ -2303,6 +2284,12 @@ function escaparHtmlAdmin(valor) {
     };
     return entidades[caracter];
   });
+}
+
+function serialAdminHtml(serial) {
+  return serial
+    ? '<small class="serial-admin">S/N ' + escaparHtmlAdmin(serial) + '</small>'
+    : '<small class="serial-admin serial-admin-vacio">Serial sin registrar</small>';
 }
 
 function configurarAccionesSolicitudesGarantia() {
@@ -3435,7 +3422,7 @@ function mostrarDetalleVenta(id, iniciarEdicion) {
 
     var saleTypes = {
       DOMICILIO: 'Domicilio',
-      SUCURSAL: 'Venta en sucursal'
+      SUCURSAL: 'Venta en tienda'
     };
     var paymentMethods = {
       EFECTIVO: 'Efectivo',
@@ -3463,7 +3450,7 @@ function mostrarDetalleVenta(id, iniciarEdicion) {
       'Tipo de venta',
       saleTypes[sale.saleType] || sale.saleType,
     );
-    agregarDatoLecturaDetalleAdmin(details, 'Sucursal', sale.branchName);
+
     if (sale.saleType === 'DOMICILIO') {
       agregarDatoLecturaDetalleAdmin(details, 'Ciudad de entrega', sale.city);
       agregarDatoLecturaDetalleAdmin(details, 'Dirección de entrega', sale.address);
@@ -3693,17 +3680,9 @@ modalDetalleVenta?.addEventListener('close', function() {
 });
 
 function cargarDashboard() {
-  var inventoryBranchSelect = document.getElementById('filtroSucursalInventario');
-  var selectedBranchId = inventoryBranchSelect && inventoryBranchSelect.value;
   var periodSelect = document.getElementById('filtroPeriodoVentas');
   var selectedPeriod = periodSelect ? periodSelect.value : '7';
-  var dashboardUrl = API_BASE + '/api/dashboard/admin';
-  var dashboardParams = [];
-  if (selectedBranchId) {
-    dashboardParams.push('branchId=' + encodeURIComponent(selectedBranchId));
-  }
-  dashboardParams.push('period=' + encodeURIComponent(selectedPeriod));
-  dashboardUrl += '?' + dashboardParams.join('&');
+  var dashboardUrl = API_BASE + '/api/dashboard/admin?period=' + encodeURIComponent(selectedPeriod);
 
   fetch(dashboardUrl, {
     headers: { 'Authorization': 'Bearer ' + sessionToken }
@@ -3738,21 +3717,7 @@ function cargarDashboard() {
     if (data.roles) rolesDisponibles = data.roles;
     if (data.technicians) tecnicosDisponibles = data.technicians;
     if (data.inventory) productosDisponibles = data.inventory;
-    if (data.branches) sucursalesDisponibles = data.branches;
-    if (data.selectedBranchId) sucursalSeleccionadaAdmin = data.selectedBranchId;
-    if (inventoryBranchSelect && data.branches) {
-      var selectedBranchIsActive = data.branches.some(function(branch) {
-        return String(branch.id) === selectedBranchId;
-      });
-      if (!selectedBranchIsActive) {
-        selectedBranchId = String(data.selectedBranchId || '');
-      }
-      inventoryBranchSelect.replaceChildren();
-      data.branches.forEach(function(branch) {
-        inventoryBranchSelect.add(new Option(branch.name, String(branch.id)));
-      });
-      inventoryBranchSelect.value = selectedBranchId;
-    }
+
 
     // Resumen: indicadores principales.
     var el;
@@ -4011,8 +3976,9 @@ function cargarDashboard() {
           : '<span aria-label="La garantía venció; no se puede cambiar su estado">—</span>';
         return '<td><strong>' + escaparHtmlAdmin(row.id) + '</strong></td>' +
           '<td>' + escaparHtmlAdmin(row.client) + '</td>' +
-          '<td>' + escaparHtmlAdmin(productLabel) + '</td>' +
-          '<td>' + escaparHtmlAdmin(String(row.buyDate).substring(0, 10)) + '</td>' +
+          '<td>' + escaparHtmlAdmin(productLabel) + '<br>' + serialAdminHtml(row.serial) + '</td>' +
+          '<td>' + escaparHtmlAdmin(String(row.deliveryDate || row.buyDate).substring(0, 10)) +
+            '<br><small>Compra: ' + escaparHtmlAdmin(String(row.buyDate).substring(0, 10)) + '</small></td>' +
           '<td>' + escaparHtmlAdmin(String(row.expDate).substring(0, 10)) + '</td>' +
           '<td>' + estadoCobertura + '</td>' +
           '<td>' + descripcionCambio + '</td>' +
@@ -4041,7 +4007,7 @@ function cargarDashboard() {
           }).join('');
           return '<td><strong>' + escaparHtmlAdmin(row.reference) + '</strong></td>' +
             '<td>' + escaparHtmlAdmin(row.client) + '</td>' +
-            '<td><strong>' + escaparHtmlAdmin(row.orderNumber) + '</strong><br>' + escaparHtmlAdmin(row.product) + '</td>' +
+            '<td><strong>' + escaparHtmlAdmin(row.orderNumber) + '</strong><br>' + escaparHtmlAdmin(row.product) + '<br>' + serialAdminHtml(row.serial) + '</td>' +
             '<td>' + escaparHtmlAdmin(row.requestedAt) + '<br><small>Vence: ' + escaparHtmlAdmin(row.warrantyExpiresAt) + '</small></td>' +
             '<td class="descripcion-solicitud-garantia">' + escaparHtmlAdmin(row.description) + '</td>' +
             '<td><select class="select-estado-solicitud" data-saved-status="' + status + '" aria-label="Estado de solicitud ' + requestId + '">' + statusOptions + '</select></td>' +
@@ -4351,7 +4317,7 @@ async function guardarDatos(evento) {
       { input: archivoImagen4, campo: imagen4 }
     ];
     var descripcion = document.getElementById('campo_descripcion');
-    var sucursalId = Number(document.getElementById('filtroSucursalInventario').value);
+
 
     if (!c1 || c1.length < 3 || c1.length > 100) {
       marcarErrorCampo(c1Input, 'El nombre debe tener entre 3 y 100 caracteres.');
@@ -4406,10 +4372,7 @@ async function guardarDatos(evento) {
         hayErrores = true;
       }
     });
-    if (!Number.isSafeInteger(sucursalId) || sucursalId < 1) {
-      mostrarToast('error', 'No hay una ubicación de inventario activa disponible.');
-      return;
-    }
+
 
     if (hayErrores) {
       mostrarToast('error', 'Por favor corrige los campos señalados en rojo');
@@ -4449,9 +4412,10 @@ async function guardarDatos(evento) {
       category: c2,
       publisher: cMarca,
       color: colorInput ? colorInput.value.trim() : '',
+      requiresSerial: document.getElementById('campo_requiere_serial').value !== '0',
       price: precioProd,
       stock: stockProd,
-      branchId: sucursalId,
+
       imageUrl: imagenPrincipal.value.trim(),
       imageUrl2: imagen2.value.trim(),
       imageUrl3: imagen3.value.trim(),
@@ -5576,6 +5540,8 @@ document.addEventListener('DOMContentLoaded', function() {
   configurarPaginacionAdmin();
   configurarAccionesSolicitudesGarantia();
   configurarAccionesGarantias();
+  configurarPedidosProveedor();
+  configurarModalProveedor();
   cargarDashboard();
   cargarReporteAdmin('weekly');
   cargarNotificacionesAdmin();
@@ -5584,3 +5550,492 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!document.hidden) cargarNotificacionesAdmin();
   });
 });
+
+// Pedidos a proveedor: agrupa por producto las unidades vendidas por encargo para
+// registrar en una sola orden de compra las que se le piden al proveedor.
+var pedidosProveedorEstado = {
+  suppliers: [],
+  pendingUnits: [],
+  orders: [],
+  seleccionadas: new Set(),
+  costos: new Map()
+};
+
+function formatearPesosAdmin(valor) {
+  return '$ ' + Number(valor || 0).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+}
+
+function cargarPedidosProveedor() {
+  fetch(API_BASE + '/api/admin/supplier-orders', {
+    headers: { 'Authorization': 'Bearer ' + sessionToken }
+  })
+    .then(function(response) {
+      return response.json().catch(function() { return {}; }).then(function(data) {
+        if (!response.ok || !data.ok) {
+          throw new Error(data.message || 'No se pudieron cargar los pedidos a proveedor.');
+        }
+        return data;
+      });
+    })
+    .then(function(data) {
+      var unidadesVigentes = new Set(data.pendingUnits.map(function(unidad) {
+        return Number(unidad.id);
+      }));
+      // Al recargar se conservan las selecciones que siguen pendientes.
+      pedidosProveedorEstado.seleccionadas.forEach(function(id) {
+        if (!unidadesVigentes.has(id)) pedidosProveedorEstado.seleccionadas.delete(id);
+      });
+      pedidosProveedorEstado.suppliers = data.suppliers || [];
+      pedidosProveedorEstado.pendingUnits = data.pendingUnits || [];
+      pedidosProveedorEstado.orders = data.orders || [];
+      renderSelectsPedidoProveedor();
+      renderUnidadesPorPedir();
+      renderHistorialPedidosProveedor();
+      renderResumenPedidosProveedor();
+    })
+    .catch(function(error) {
+      console.error('Error cargando pedidos a proveedor:', error);
+      document.getElementById('listaUnidadesPorPedir').innerHTML =
+        '<p class="texto-vacio">' + escaparHtmlAdmin(error.message) + '</p>';
+      mostrarToast('error', error.message);
+    });
+}
+
+function renderSelectsPedidoProveedor() {
+  var selectProveedor = document.getElementById('provProveedor');
+  var proveedorActual = selectProveedor.value;
+
+  if (!pedidosProveedorEstado.suppliers.length) {
+    selectProveedor.innerHTML = '<option value="">No hay proveedores: regístralo con el botón +</option>';
+  } else {
+    selectProveedor.innerHTML = '<option value="">Selecciona un proveedor</option>' +
+      pedidosProveedorEstado.suppliers.map(function(proveedor) {
+        return '<option value="' + Number(proveedor.id) + '">' +
+          escaparHtmlAdmin(proveedor.name) + ' (' + escaparHtmlAdmin(proveedor.document) + ')' +
+          '</option>';
+      }).join('');
+    if (proveedorActual) selectProveedor.value = proveedorActual;
+  }
+}
+
+function obtenerGruposPorPedir() {
+  var grupos = new Map();
+  pedidosProveedorEstado.pendingUnits.forEach(function(unidad) {
+    var grupo = grupos.get(unidad.productId);
+    if (!grupo) {
+      grupo = { productId: Number(unidad.productId), product: unidad.product, sku: unidad.sku, units: [] };
+      grupos.set(unidad.productId, grupo);
+    }
+    grupo.units.push(unidad);
+  });
+  return Array.from(grupos.values());
+}
+
+function renderUnidadesPorPedir() {
+  var contenedor = document.getElementById('listaUnidadesPorPedir');
+  var grupos = obtenerGruposPorPedir();
+  if (!grupos.length) {
+    contenedor.innerHTML = '<p class="texto-vacio">No hay productos vendidos por encargo pendientes de pedir.</p>';
+    actualizarTotalPedidoProveedor();
+    return;
+  }
+
+  contenedor.innerHTML = grupos.map(function(grupo) {
+    var seleccionadas = grupo.units.filter(function(unidad) {
+      return pedidosProveedorEstado.seleccionadas.has(Number(unidad.id));
+    }).length;
+    var costo = pedidosProveedorEstado.costos.get(grupo.productId);
+    var filas = grupo.units.map(function(unidad) {
+      var id = Number(unidad.id);
+      var nota = unidad.status === 'PEDIDO'
+        ? '<span class="etiqueta-azul">La tienda lo marcó como pedido</span>'
+        : '';
+      return '<label class="unidad-por-pedir">' +
+        '<input type="checkbox" data-unidad-proveedor="' + id + '"' +
+          (pedidosProveedorEstado.seleccionadas.has(id) ? ' checked' : '') + '>' +
+        '<span><strong>' + escaparHtmlAdmin(unidad.ticket) + '</strong> · ' +
+          escaparHtmlAdmin(unidad.client) + ' · vendido ' + escaparHtmlAdmin(unidad.soldAt) +
+        '</span>' + nota +
+      '</label>';
+    }).join('');
+
+    return '<fieldset class="grupo-por-pedir" data-producto-proveedor="' + grupo.productId + '">' +
+      '<legend class="cabecera-grupo-por-pedir">' +
+        '<label class="todo-grupo-por-pedir">' +
+          '<input type="checkbox" data-grupo-proveedor="' + grupo.productId + '"' +
+            (seleccionadas === grupo.units.length ? ' checked' : '') + '>' +
+          '<span><strong>' + escaparHtmlAdmin(grupo.product) + '</strong> ' +
+          '<small>' + escaparHtmlAdmin(grupo.sku) + '</small></span>' +
+        '</label>' +
+        '<span class="contador-grupo-por-pedir">' + seleccionadas + ' de ' + grupo.units.length + ' unidad(es)</span>' +
+        '<label class="costo-grupo-por-pedir">Costo unitario ' +
+          '<input type="number" min="0" max="99999999" step="1" inputmode="numeric" ' +
+            'data-costo-proveedor="' + grupo.productId + '" placeholder="$" ' +
+            'value="' + (costo === undefined ? '' : escaparHtmlAdmin(costo)) + '">' +
+        '</label>' +
+      '</legend>' +
+      '<div class="unidades-grupo-por-pedir">' + filas + '</div>' +
+    '</fieldset>';
+  }).join('');
+
+  contenedor.querySelectorAll('[data-grupo-proveedor]').forEach(function(casilla) {
+    var grupo = grupos.find(function(item) {
+      return item.productId === Number(casilla.dataset.grupoProveedor);
+    });
+    var seleccionadas = grupo.units.filter(function(unidad) {
+      return pedidosProveedorEstado.seleccionadas.has(Number(unidad.id));
+    }).length;
+    casilla.indeterminate = seleccionadas > 0 && seleccionadas < grupo.units.length;
+  });
+  actualizarTotalPedidoProveedor();
+}
+
+function obtenerLineasPedidoProveedor() {
+  return obtenerGruposPorPedir()
+    .map(function(grupo) {
+      var unitIds = grupo.units
+        .map(function(unidad) { return Number(unidad.id); })
+        .filter(function(id) { return pedidosProveedorEstado.seleccionadas.has(id); });
+      var costoTexto = pedidosProveedorEstado.costos.get(grupo.productId);
+      return {
+        productId: grupo.productId,
+        product: grupo.product,
+        unitIds: unitIds,
+        unitCost: costoTexto === undefined || costoTexto === '' ? NaN : Number(costoTexto)
+      };
+    })
+    .filter(function(linea) { return linea.unitIds.length > 0; });
+}
+
+function actualizarTotalPedidoProveedor() {
+  var lineas = obtenerLineasPedidoProveedor();
+  var resumen = document.getElementById('resumenPedidoProveedor');
+  var boton = document.getElementById('botonRegistrarPedidoProveedor');
+  var unidades = lineas.reduce(function(total, linea) { return total + linea.unitIds.length; }, 0);
+  var faltanCostos = lineas.some(function(linea) {
+    return !Number.isFinite(linea.unitCost) || linea.unitCost < 0;
+  });
+  var total = lineas.reduce(function(suma, linea) {
+    return suma + (Number.isFinite(linea.unitCost) ? linea.unitCost * linea.unitIds.length : 0);
+  }, 0);
+
+  if (!unidades) {
+    resumen.textContent = 'Selecciona las unidades que vas a pedir.';
+  } else {
+    resumen.textContent = unidades + ' unidad(es) de ' + lineas.length + ' producto(s) · Total ' +
+      formatearPesosAdmin(total) + (faltanCostos ? ' · falta el costo de algún producto' : '');
+  }
+  boton.disabled = !unidades || faltanCostos || !pedidosProveedorEstado.suppliers.length;
+}
+
+function renderHistorialPedidosProveedor() {
+  var tbody = document.getElementById('tablaPedidosProveedorBody');
+  if (!pedidosProveedorEstado.orders.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="texto-vacio">Aún no hay pedidos a proveedor.</td></tr>';
+    return;
+  }
+  poblarTabla('tablaPedidosProveedorBody', pedidosProveedorEstado.orders, function(orden) {
+    var productos = orden.lines.map(function(linea) {
+      return escaparHtmlAdmin(linea.quantity + ' × ' + linea.product);
+    }).join('<br>') || '—';
+    var enlazadas = orden.lines.reduce(function(total, linea) { return total + linea.linkedUnits; }, 0);
+    var recibidas = orden.lines.reduce(function(total, linea) { return total + linea.receivedUnits; }, 0);
+    var estadoRecepcion;
+    if (orden.status === 'ANULADA') {
+      estadoRecepcion = '<span class="etiqueta-rojo">Anulada</span>';
+    } else if (!enlazadas) {
+      estadoRecepcion = '<span class="etiqueta-azul">Compra de stock</span>';
+    } else if (recibidas >= enlazadas) {
+      estadoRecepcion = '<span class="etiqueta-verde">' + recibidas + ' / ' + enlazadas + ' recibidas</span>';
+    } else {
+      estadoRecepcion = '<span class="etiqueta-naranja">' + recibidas + ' / ' + enlazadas + ' recibidas</span>';
+    }
+    var notas = orden.notes ? '<br><small>' + escaparHtmlAdmin(orden.notes) + '</small>' : '';
+    return '<td><strong>' + escaparHtmlAdmin(orden.reference) + '</strong></td>' +
+      '<td>' + escaparHtmlAdmin(orden.createdAt) + '</td>' +
+      '<td>' + escaparHtmlAdmin(orden.supplier) + notas + '</td>' +
+      '<td>' + productos + '</td>' +
+      '<td>' + estadoRecepcion + '</td>' +
+      '<td>' + formatearPesosAdmin(orden.total) + '<br><small>' +
+        escaparHtmlAdmin(String(orden.paymentMethod || '').toLowerCase()) + '</small></td>';
+  });
+}
+
+function renderResumenPedidosProveedor() {
+  var enCamino = pedidosProveedorEstado.orders.reduce(function(total, orden) {
+    if (orden.status === 'ANULADA') return total;
+    return total + orden.lines.reduce(function(suma, linea) {
+      return suma + Math.max(linea.linkedUnits - linea.receivedUnits, 0);
+    }, 0);
+  }, 0);
+  var mesActual = new Date().toISOString().slice(0, 7);
+  var compradoMes = pedidosProveedorEstado.orders.reduce(function(total, orden) {
+    return orden.status !== 'ANULADA' && String(orden.createdAt).slice(0, 7) === mesActual
+      ? total + Number(orden.total)
+      : total;
+  }, 0);
+  document.getElementById('provUnidadesPorPedir').textContent =
+    String(pedidosProveedorEstado.pendingUnits.length);
+  document.getElementById('provUnidadesEnCamino').textContent = String(enCamino);
+  document.getElementById('provCompradoMes').textContent = formatearPesosAdmin(compradoMes);
+}
+
+async function registrarPedidoProveedor(event) {
+  event.preventDefault();
+  var boton = document.getElementById('botonRegistrarPedidoProveedor');
+  var proveedorId = document.getElementById('provProveedor').value;
+  var lineas = obtenerLineasPedidoProveedor();
+  if (!proveedorId) {
+    mostrarToast('error', 'Selecciona el proveedor al que le haces el pedido.');
+    document.getElementById('provProveedor').focus();
+    return;
+  }
+  if (!lineas.length) {
+    mostrarToast('error', 'Selecciona al menos una unidad para pedir.');
+    return;
+  }
+  var sinCosto = lineas.find(function(linea) {
+    return !Number.isFinite(linea.unitCost) || linea.unitCost < 0;
+  });
+  if (sinCosto) {
+    mostrarToast('error', 'Ingresa el costo unitario de ' + sinCosto.product + '.');
+    var campoCosto = document.querySelector('[data-costo-proveedor="' + sinCosto.productId + '"]');
+    if (campoCosto) campoCosto.focus();
+    return;
+  }
+
+  boton.disabled = true;
+  try {
+    var response = await fetch(API_BASE + '/api/admin/supplier-orders', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + sessionToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        supplierId: Number(proveedorId),
+        paymentMethod: document.getElementById('provMetodoPago').value,
+        notes: document.getElementById('provNotas').value.trim(),
+        lines: lineas.map(function(linea) {
+          return { productId: linea.productId, unitCost: linea.unitCost, unitIds: linea.unitIds };
+        })
+      })
+    });
+    var data = await response.json().catch(function() { return {}; });
+    if (!response.ok || !data.ok) {
+      throw new Error(data.message || 'No se pudo registrar el pedido.');
+    }
+    lineas.forEach(function(linea) {
+      linea.unitIds.forEach(function(id) { pedidosProveedorEstado.seleccionadas.delete(id); });
+      pedidosProveedorEstado.costos.delete(linea.productId);
+    });
+    document.getElementById('provNotas').value = '';
+    mostrarToast('success', data.message);
+  } catch (error) {
+    console.error('Error registrando pedido a proveedor:', error);
+    mostrarToast('error', error.message);
+  } finally {
+    cargarPedidosProveedor();
+  }
+}
+
+function configurarPedidosProveedor() {
+  var formulario = document.getElementById('formPedidoProveedor');
+  if (!formulario) return;
+  formulario.addEventListener('submit', registrarPedidoProveedor);
+
+  var lista = document.getElementById('listaUnidadesPorPedir');
+  lista.addEventListener('change', function(event) {
+    var casillaUnidad = event.target.closest('[data-unidad-proveedor]');
+    var casillaGrupo = event.target.closest('[data-grupo-proveedor]');
+    if (casillaUnidad) {
+      var id = Number(casillaUnidad.dataset.unidadProveedor);
+      if (casillaUnidad.checked) {
+        pedidosProveedorEstado.seleccionadas.add(id);
+      } else {
+        pedidosProveedorEstado.seleccionadas.delete(id);
+      }
+      renderUnidadesPorPedir();
+    } else if (casillaGrupo) {
+      var productoId = Number(casillaGrupo.dataset.grupoProveedor);
+      pedidosProveedorEstado.pendingUnits.forEach(function(unidad) {
+        if (Number(unidad.productId) !== productoId) return;
+        if (casillaGrupo.checked) {
+          pedidosProveedorEstado.seleccionadas.add(Number(unidad.id));
+        } else {
+          pedidosProveedorEstado.seleccionadas.delete(Number(unidad.id));
+        }
+      });
+      renderUnidadesPorPedir();
+    }
+  });
+  // El costo se guarda mientras se escribe sin volver a dibujar la lista, para no
+  // perder el foco del campo.
+  lista.addEventListener('input', function(event) {
+    var campoCosto = event.target.closest('[data-costo-proveedor]');
+    if (!campoCosto) return;
+    pedidosProveedorEstado.costos.set(Number(campoCosto.dataset.costoProveedor), campoCosto.value);
+    actualizarTotalPedidoProveedor();
+  });
+}
+
+function abrirModalProveedor() {
+  var modal = document.getElementById('modalProveedor');
+  var formulario = document.getElementById('formProveedor');
+  formulario.reset();
+  limpiarErroresProveedor();
+
+  var departamento = document.getElementById('proveedorDepartamento');
+  if (!departamento.options.length) {
+    departamento.innerHTML = '<option value="">Selecciona un departamento</option>' +
+      Object.keys(window.departamentosColombia || {}).sort(function(a, b) {
+        return a.localeCompare(b, 'es');
+      }).map(function(nombre) {
+        return '<option value="' + escaparHtmlAdmin(nombre) + '">' + escaparHtmlAdmin(nombre) + '</option>';
+      }).join('');
+  }
+  departamento.value = '';
+  actualizarCiudadesProveedor();
+
+  if (typeof modal.showModal === 'function') {
+    modal.showModal();
+  } else {
+    modal.setAttribute('open', '');
+  }
+  document.getElementById('proveedorNombre').focus();
+}
+
+function cerrarModalProveedor() {
+  var modal = document.getElementById('modalProveedor');
+  if (typeof modal.close === 'function') {
+    modal.close();
+  } else {
+    modal.removeAttribute('open');
+  }
+}
+
+function actualizarCiudadesProveedor() {
+  var departamento = document.getElementById('proveedorDepartamento').value;
+  var ciudad = document.getElementById('proveedorCiudad');
+  var ciudades = (window.departamentosColombia || {})[departamento] || [];
+  ciudad.innerHTML = '<option value="">' +
+    (departamento ? 'Selecciona una ciudad' : 'Primero elige el departamento') + '</option>' +
+    ciudades.map(function(nombre) {
+      return '<option value="' + escaparHtmlAdmin(nombre) + '">' + escaparHtmlAdmin(nombre) + '</option>';
+    }).join('');
+  ciudad.disabled = !departamento;
+}
+
+function limpiarErroresProveedor() {
+  document.querySelectorAll('[data-error-proveedor]').forEach(function(error) {
+    error.textContent = '';
+    var campo = error.parentElement.querySelector('input, select');
+    if (campo) campo.removeAttribute('aria-invalid');
+  });
+}
+
+function mostrarErroresProveedor(errores) {
+  var primerCampo = null;
+  Object.keys(errores).forEach(function(clave) {
+    var error = document.querySelector('[data-error-proveedor="' + clave + '"]');
+    if (!error) return;
+    error.textContent = errores[clave];
+    var campo = error.parentElement.querySelector('input, select');
+    if (campo) {
+      campo.setAttribute('aria-invalid', 'true');
+      if (!primerCampo) primerCampo = campo;
+    }
+  });
+  if (primerCampo) primerCampo.focus();
+  return Boolean(primerCampo);
+}
+
+function validarProveedor(datos) {
+  var errores = {};
+  if (datos.name.length < 3 || datos.name.length > 60) {
+    errores.name = 'Ingresa el nombre o razón social (3 a 60 caracteres).';
+  }
+  var documentoValido = datos.documentType === 'NIT'
+    ? /^\d{6,15}(-\d)?$/.test(datos.documentNumber)
+    : /^\d{6,20}$/.test(datos.documentNumber);
+  if (!documentoValido) {
+    errores.documentNumber = datos.documentType === 'NIT'
+      ? 'Ingresa el NIT con solo números, por ejemplo 900123456 o 900123456-7.'
+      : 'El documento debe tener entre 6 y 20 números.';
+  }
+  if (!/^[+\d()\s-]{7,20}$/.test(datos.phone) || datos.phone.replace(/\D/g, '').length < 7) {
+    errores.phone = 'Ingresa un teléfono válido con al menos 7 dígitos.';
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) {
+    errores.email = 'Ingresa un correo electrónico válido.';
+  }
+  if (!datos.department) {
+    errores.department = 'Selecciona el departamento del proveedor.';
+  }
+  if (datos.address && (datos.address.length < 5 || datos.address.length > 40)) {
+    errores.address = 'La dirección debe tener entre 5 y 40 caracteres.';
+  }
+  return errores;
+}
+
+async function guardarProveedor(event) {
+  event.preventDefault();
+  limpiarErroresProveedor();
+  var datos = {
+    name: document.getElementById('proveedorNombre').value.trim().replace(/\s+/g, ' '),
+    documentType: document.getElementById('proveedorTipoDoc').value,
+    documentNumber: document.getElementById('proveedorDocumento').value.replace(/[\s.]/g, ''),
+    phone: document.getElementById('proveedorTelefono').value.trim(),
+    email: document.getElementById('proveedorCorreo').value.trim().toLowerCase(),
+    department: document.getElementById('proveedorDepartamento').value,
+    city: document.getElementById('proveedorCiudad').value,
+    address: document.getElementById('proveedorDireccion').value.trim()
+  };
+  if (mostrarErroresProveedor(validarProveedor(datos))) return;
+
+  var boton = document.getElementById('botonGuardarProveedor');
+  boton.disabled = true;
+  try {
+    var response = await fetch(API_BASE + '/api/admin/proveedores', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + sessionToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(datos)
+    });
+    var data = await response.json().catch(function() { return {}; });
+    if (!response.ok || !data.ok) {
+      if (data.errors && mostrarErroresProveedor(data.errors)) return;
+      throw new Error(data.message || 'No se pudo registrar el proveedor.');
+    }
+
+    pedidosProveedorEstado.suppliers.push(data.supplier);
+    pedidosProveedorEstado.suppliers.sort(function(a, b) {
+      return a.name.localeCompare(b.name, 'es');
+    });
+    renderSelectsPedidoProveedor();
+    document.getElementById('provProveedor').value = String(data.supplier.id);
+    actualizarTotalPedidoProveedor();
+    cerrarModalProveedor();
+    mostrarToast('success', data.message);
+  } catch (error) {
+    console.error('Error registrando proveedor:', error);
+    mostrarToast('error', error.message);
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+function configurarModalProveedor() {
+  var formulario = document.getElementById('formProveedor');
+  if (!formulario) return;
+  formulario.addEventListener('submit', guardarProveedor);
+  document.getElementById('proveedorDepartamento')
+    .addEventListener('change', actualizarCiudadesProveedor);
+  formulario.addEventListener('input', function(event) {
+    var error = event.target.parentElement.querySelector('[data-error-proveedor]');
+    if (error) error.textContent = '';
+    event.target.removeAttribute('aria-invalid');
+  });
+}

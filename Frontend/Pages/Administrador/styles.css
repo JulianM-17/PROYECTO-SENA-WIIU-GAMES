@@ -3602,3 +3602,329 @@ html[data-theme="light"] .menu-desplegable-perfil .enlace-rojo {
 html[data-theme="light"] .menu-desplegable-perfil .separador-menu {
   background-color: #e2e8f0;
 }
+
+.serial-admin {
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 11px;
+  color: #475569;
+}
+
+.serial-admin-vacio {
+  font-family: inherit;
+  font-style: italic;
+  color: #94a3b8;
+}
+
+body.a11y-mode-dark-mode .serial-admin,
+html[data-theme="dark"] .serial-admin {
+  color: #cbd5e1;
+}
+
+/* Pedidos a proveedor */
+.formulario-pedido-proveedor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.titulo-caja-proveedor {
+  margin: 0 0 4px;
+  color: #0f172a;
+  font-size: 15px;
+}
+
+.campos-pedido-proveedor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.campo-pedido-proveedor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.campo-pedido-proveedor > span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.campo-pedido-proveedor select,
+.campo-pedido-proveedor input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.campo-notas-proveedor {
+  grid-column: 1 / -1;
+}
+
+.lista-por-pedir {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grupo-por-pedir {
+  margin: 0;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.cabecera-grupo-por-pedir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  float: left;
+}
+
+.todo-grupo-por-pedir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 240px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.todo-grupo-por-pedir strong {
+  color: #0f172a;
+}
+
+.todo-grupo-por-pedir small {
+  color: #64748b;
+}
+
+.contador-grupo-por-pedir {
+  color: #475569;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.costo-grupo-por-pedir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #475569;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.costo-grupo-por-pedir input {
+  width: 130px;
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.unidades-grupo-por-pedir {
+  clear: both;
+  display: flex;
+  flex-direction: column;
+}
+
+.unidad-por-pedir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 9px 14px 9px 38px;
+  border-top: 1px solid #f1f5f9;
+  color: #334155;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.unidad-por-pedir:first-child {
+  border-top: 0;
+}
+
+.unidad-por-pedir:hover {
+  background: #fffbeb;
+}
+
+.unidad-por-pedir input,
+.todo-grupo-por-pedir input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #f5a623;
+  cursor: pointer;
+}
+
+.unidad-por-pedir .etiqueta-azul {
+  font-size: 11px;
+}
+
+.pie-pedido-proveedor {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.pie-pedido-proveedor p {
+  margin: 0;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pie-pedido-proveedor button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .campos-pedido-proveedor {
+    grid-template-columns: 1fr;
+  }
+}
+
+body.a11y-mode-dark-mode .titulo-caja-proveedor,
+body.a11y-mode-dark-mode .todo-grupo-por-pedir strong,
+body.a11y-mode-dark-mode .pie-pedido-proveedor p,
+html[data-theme="dark"] .titulo-caja-proveedor,
+html[data-theme="dark"] .todo-grupo-por-pedir strong,
+html[data-theme="dark"] .pie-pedido-proveedor p {
+  color: #f8fafc;
+}
+
+body.a11y-mode-dark-mode .grupo-por-pedir,
+body.a11y-mode-dark-mode .cabecera-grupo-por-pedir,
+body.a11y-mode-dark-mode .unidad-por-pedir,
+body.a11y-mode-dark-mode .pie-pedido-proveedor,
+html[data-theme="dark"] .grupo-por-pedir,
+html[data-theme="dark"] .cabecera-grupo-por-pedir,
+html[data-theme="dark"] .unidad-por-pedir,
+html[data-theme="dark"] .pie-pedido-proveedor {
+  border-color: #1a2c5b;
+}
+
+body.a11y-mode-dark-mode .cabecera-grupo-por-pedir,
+html[data-theme="dark"] .cabecera-grupo-por-pedir {
+  background: #0b1530;
+}
+
+body.a11y-mode-dark-mode .unidad-por-pedir,
+body.a11y-mode-dark-mode .contador-grupo-por-pedir,
+body.a11y-mode-dark-mode .costo-grupo-por-pedir,
+html[data-theme="dark"] .unidad-por-pedir,
+html[data-theme="dark"] .contador-grupo-por-pedir,
+html[data-theme="dark"] .costo-grupo-por-pedir {
+  color: #cbd5e1;
+}
+
+body.a11y-mode-dark-mode .unidad-por-pedir:hover,
+html[data-theme="dark"] .unidad-por-pedir:hover {
+  background: #111e38;
+}
+
+body.a11y-mode-dark-mode .costo-grupo-por-pedir input,
+html[data-theme="dark"] .costo-grupo-por-pedir input {
+  background: #080f1e;
+  border-color: #1a2c5b;
+  color: #f8fafc;
+}
+
+.campo-pedido-proveedor > label {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.fila-select-proveedor {
+  display: flex;
+  gap: 8px;
+}
+
+.fila-select-proveedor select {
+  flex: 1;
+  min-width: 0;
+}
+
+.boton-agregar-proveedor {
+  flex: 0 0 auto;
+  width: 40px;
+  border: 1px dashed #f5a623;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #b45309;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.boton-agregar-proveedor:hover {
+  background: #fef3c7;
+}
+
+.modal-proveedor .caja-modal-detalle {
+  max-width: 640px;
+}
+
+.campos-proveedor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.campo-proveedor-ancho {
+  grid-column: 1 / -1;
+}
+
+.campos-proveedor .obligatorio {
+  color: #ef4444;
+}
+
+.error-campo-proveedor {
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.error-campo-proveedor:empty {
+  display: none;
+}
+
+.campos-proveedor [aria-invalid="true"] {
+  border-color: #ef4444;
+}
+
+.btn-cancelar-proveedor {
+  padding: 10px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .campos-proveedor {
+    grid-template-columns: 1fr;
+  }
+}
+
+body.a11y-mode-dark-mode .boton-agregar-proveedor,
+html[data-theme="dark"] .boton-agregar-proveedor {
+  background: transparent;
+  color: #fbbf24;
+}
