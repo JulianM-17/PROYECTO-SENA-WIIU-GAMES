@@ -244,6 +244,13 @@
       button.addEventListener('click', handler);
     });
 
+    document.removeEventListener('click', document._termsLinkDelegate);
+    document._termsLinkDelegate = (event) => {
+      const termsLink = event.target.closest('.link-terminos');
+      if (termsLink) openPanel(termsPanel, event);
+    };
+    document.addEventListener('click', document._termsLinkDelegate);
+
     closeBtn?.removeEventListener('click', closeBtn._contactCloseHandler || null);
     closeBtn._contactCloseHandler = closePanels;
     closeBtn?.addEventListener('click', closeBtn._contactCloseHandler);

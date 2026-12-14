@@ -2160,6 +2160,17 @@ html[data-theme="light"] .titulo-grupo-menu {
   line-height: 1.5;
 }
 
+.campo-grupo-check .enlace-terminos {
+  color: #f5a623;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.campo-grupo-check .enlace-terminos:hover,
+.campo-grupo-check .enlace-terminos:focus {
+  text-decoration: underline;
+}
+
 .campo-grupo-check .mensaje-error-campo {
   grid-column: 1 / -1;
 }

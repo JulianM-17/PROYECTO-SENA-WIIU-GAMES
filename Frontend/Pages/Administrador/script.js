@@ -1720,7 +1720,7 @@ function abrirModal(tipo, productoId) {
         </div>
         <div class="campo-grupo campo-grupo-check">
           <input type="checkbox" id="cliente-terminos" required>
-          <label for="cliente-terminos">El cliente acepta los términos, condiciones y la política de tratamiento de datos.</label>
+          <label for="cliente-terminos">El cliente acepta los <a href="#" class="enlace-terminos link-terminos">términos y condiciones</a> y la política de tratamiento de datos.</label>
         </div>
       `;
       configurarFormularioNuevoClienteAdmin();
