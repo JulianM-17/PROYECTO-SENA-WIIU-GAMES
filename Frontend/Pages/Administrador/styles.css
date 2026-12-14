@@ -1096,14 +1096,57 @@ html[data-theme="light"] .titulo-grupo-menu {
 }
 
 .grafico-simple {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   height: 300px;
   width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid rgba(83, 106, 143, 0.24);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(37, 99, 235, 0.1), transparent 68%),
+    linear-gradient(145deg, rgba(17, 30, 56, 0.72), rgba(8, 15, 30, 0.4));
+}
+
+.leyenda-grafico-ventas {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 0 6px;
+  color: #91a5c1;
+  font-size: 10px;
+}
+
+.leyenda-grafico-ventas span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leyenda-grafico-barras {
+  width: 11px;
+  height: 9px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #3b82f6, #22d3ee);
+}
+
+.leyenda-grafico-tendencia {
+  width: 16px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #22d3ee, #a78bfa);
 }
 
 .zona-grafico {
   position: relative;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  height: 100%;
+  height: auto;
 }
 
 .zona-grafico svg {
@@ -1118,6 +1161,13 @@ html[data-theme="light"] .titulo-grupo-menu {
   stroke-dasharray: 3 7;
 }
 
+.grafico-guia-activa {
+  stroke: rgba(103, 232, 249, 0.62);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 5;
+  pointer-events: none;
+}
+
 .grafico-etiqueta-eje,
 .grafico-etiqueta-dia {
   fill: #91a5c1;
@@ -1127,6 +1177,17 @@ html[data-theme="light"] .titulo-grupo-menu {
 
 .grafico-area-ventas {
   fill: url(#ventasAreaGradient);
+  animation: aparecer-area-ventas 500ms ease-out both;
+}
+
+.grafico-barra-ventas {
+  fill: url(#ventasBarGradient);
+  opacity: 0.78;
+  transition: opacity 160ms ease;
+}
+
+.grafico-barra-ventas:hover {
+  opacity: 1;
 }
 
 .grafico-linea-ventas {
@@ -1135,7 +1196,36 @@ html[data-theme="light"] .titulo-grupo-menu {
   stroke-width: 3.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 2px 5px rgba(34, 211, 238, 0.28));
+  animation: dibujar-linea-ventas 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
 
+@keyframes dibujar-linea-ventas {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes aparecer-area-ventas {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grafico-area-ventas,
+  .grafico-linea-ventas {
+    animation: none;
+  }
+
+  .grafico-punto-venta {
+    transition: none;
+  }
 }
 
 .grafico-punto-venta {
@@ -1143,12 +1233,34 @@ html[data-theme="light"] .titulo-grupo-menu {
   stroke: #67e8f9;
   stroke-width: 2.5;
   cursor: pointer;
-  transition: fill 160ms ease, filter 160ms ease;
+  transition: fill 160ms ease, filter 160ms ease, stroke-width 160ms ease;
 }
 
-.grafico-punto-grupo:hover .grafico-punto-venta {
+.grafico-punto-grupo {
+  cursor: pointer;
+  outline: none;
+}
+
+.grafico-punto-grupo:hover .grafico-punto-venta,
+.grafico-punto-grupo:focus-visible .grafico-punto-venta {
   fill: #67e8f9;
+  stroke-width: 4;
   filter: drop-shadow(0 0 7px rgba(103, 232, 249, 0.85));
+}
+
+.grafico-tooltip {
+  position: absolute;
+  z-index: 2;
+  padding: 8px 11px;
+  border: 1px solid rgba(103, 232, 249, 0.34);
+  border-radius: 9px;
+  background: #0c172b;
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
 }
 
 .grafico-vacio {
@@ -1403,6 +1515,11 @@ html[data-theme="light"] .titulo-grupo-menu {
 
   .grafico-simple {
     height: 200px;
+  }
+
+  .leyenda-grafico-ventas {
+    gap: 12px;
+    font-size: 9px;
   }
 
   .grafico-etiqueta-eje,
@@ -3337,6 +3454,48 @@ html[data-theme="light"] #seccion-reportes .selector-periodo-grafico select {
   border-color: #dbe3ef;
   background-color: #ffffff;
   color: #1e293b;
+}
+
+html[data-theme="light"] .grafico-simple {
+  border-color: #e2e8f0;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(59, 130, 246, 0.09), transparent 68%),
+    linear-gradient(145deg, #ffffff, #f8fafc);
+}
+
+html[data-theme="light"] .leyenda-grafico-ventas {
+  color: #64748b;
+}
+
+html[data-theme="light"] .grafico-linea-guia {
+  stroke: #dbe3ef;
+}
+
+html[data-theme="light"] .grafico-guia-activa {
+  stroke: rgba(37, 99, 235, 0.5);
+}
+
+html[data-theme="light"] .grafico-etiqueta-eje,
+html[data-theme="light"] .grafico-etiqueta-dia {
+  fill: #64748b;
+}
+
+html[data-theme="light"] .grafico-punto-venta {
+  fill: #ffffff;
+  stroke: #2563eb;
+}
+
+html[data-theme="light"] .grafico-punto-grupo:hover .grafico-punto-venta,
+html[data-theme="light"] .grafico-punto-grupo:focus-visible .grafico-punto-venta {
+  fill: #eff6ff;
+  stroke: #0284c7;
+}
+
+html[data-theme="light"] .grafico-tooltip {
+  border-color: #bfdbfe;
+  background: #ffffff;
+  color: #1e293b;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
 }
 
 html[data-theme="light"] .reportes-campos {
