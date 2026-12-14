@@ -48,6 +48,17 @@ function mostrarToast(tipo, mensaje) {
 function cambiarPestana(idSeccion, botonClickeado) {
   var menuLateral = document.querySelector('.menu-lateral');
   if (menuLateral) menuLateral.classList.remove('menu-movil-abierto');
+  var navegacion = document.getElementById('menuNavegacion');
+  if (navegacion) navegacion.style.removeProperty('--menu-top');
+  var contenidoMenuLateral = document.querySelector('.contenido-menu-lateral');
+  if (contenidoMenuLateral) {
+    contenidoMenuLateral.classList.remove('abierto');
+    contenidoMenuLateral.style.removeProperty('--menu-top');
+  }
+  var menuPerfil = document.getElementById('menuPerfil');
+  if (menuPerfil) menuPerfil.classList.remove('abierto');
+  var perfilUsuario = document.querySelector('.perfil-usuario');
+  if (perfilUsuario) perfilUsuario.classList.remove('perfil-menu-abierto');
 
   // 1. Ocultar todas las secciones
   var secciones = document.querySelectorAll('.seccion');
@@ -76,7 +87,6 @@ function cambiarPestana(idSeccion, botonClickeado) {
     botonClickeado.classList.add('activo');
   }
 
-  var navegacion = document.getElementById('menuNavegacion');
   var botonHamburguesa = document.querySelector('.boton-hamburguesa');
   if (navegacion && botonHamburguesa) {
     var esMovil = window.matchMedia('(max-width: 768px)').matches;
@@ -215,12 +225,30 @@ function toggleMenuMovil() {
   var navegacion = document.getElementById('menuNavegacion');
   var botonHamburguesa = document.querySelector('.boton-hamburguesa');
   var menuLateral = document.querySelector('.menu-lateral');
+  var contenidoMenuLateral = document.querySelector('.contenido-menu-lateral');
   if (!navegacion || !botonHamburguesa) return;
 
   if (window.matchMedia('(max-width: 768px)').matches) {
     var abierto = navegacion.classList.toggle('abierto');
+    if (contenidoMenuLateral) {
+      contenidoMenuLateral.classList.toggle('abierto', abierto);
+    }
     if (menuLateral) {
       menuLateral.classList.toggle('menu-movil-abierto', abierto);
+    }
+    if (abierto && menuLateral) {
+      var top = Math.ceil(menuLateral.getBoundingClientRect().bottom + 6);
+      if (contenidoMenuLateral) {
+        contenidoMenuLateral.style.setProperty('--menu-top', top + 'px');
+      }
+    } else {
+      if (contenidoMenuLateral) {
+        contenidoMenuLateral.style.removeProperty('--menu-top');
+      }
+      var menuPerfil = document.getElementById('menuPerfil');
+      var perfilUsuario = document.querySelector('.perfil-usuario');
+      if (menuPerfil) menuPerfil.classList.remove('abierto');
+      if (perfilUsuario) perfilUsuario.classList.remove('perfil-menu-abierto');
     }
     botonHamburguesa.setAttribute('aria-expanded', String(abierto));
     botonHamburguesa.setAttribute(
@@ -254,11 +282,31 @@ function configurarMenuLateral() {
   var panel = document.querySelector('.panel-contenedor');
   var navegacion = document.getElementById('menuNavegacion');
   var botonHamburguesa = document.querySelector('.boton-hamburguesa');
-  if (!panel || !navegacion || !botonHamburguesa) return;
+  var menuLateral = document.querySelector('.menu-lateral');
+  var perfil = document.querySelector('.perfil-usuario');
+  var campana = document.querySelector('.campana-contenedor');
+  var cabecera = document.querySelector('.cabecera-menu-lateral');
+  var herramientas = document.querySelector('.herramientas-superior');
+  var contenidoMenuLateral = document.querySelector('.contenido-menu-lateral');
+  if (!panel || !navegacion || !botonHamburguesa || !menuLateral) return;
 
   var esMovil = window.matchMedia('(max-width: 768px)').matches;
   var colapsado = !esMovil && panel.classList.contains('menu-colapsado');
   navegacion.classList.remove('abierto');
+  if (contenidoMenuLateral) {
+    contenidoMenuLateral.classList.remove('abierto');
+    contenidoMenuLateral.style.removeProperty('--menu-top');
+  }
+  navegacion.style.removeProperty('--menu-top');
+  menuLateral.classList.remove('menu-movil-abierto');
+  var menuPerfil = document.getElementById('menuPerfil');
+  if (menuPerfil) menuPerfil.classList.remove('abierto');
+  if (perfil) perfil.classList.remove('perfil-menu-abierto');
+  if (esMovil) {
+    if (campana && cabecera) cabecera.insertBefore(campana, botonHamburguesa);
+  } else {
+    if (campana && herramientas) herramientas.appendChild(campana);
+  }
   botonHamburguesa.setAttribute('aria-expanded', String(!esMovil && !colapsado));
   botonHamburguesa.setAttribute(
     'aria-label',
@@ -445,9 +493,10 @@ function filtrarEstadoTabla(idTbody, valor, indiceColumna) {
 // Perfil, cierre de sesión y notificaciones
 function toggleMenuPerfil() {
   var menu = document.getElementById('menuPerfil');
-  if (menu) {
-    menu.classList.toggle('abierto');
-  }
+  var perfil = document.querySelector('.perfil-usuario');
+  if (!menu || !perfil) return;
+  var abierto = menu.classList.toggle('abierto');
+  perfil.classList.toggle('perfil-menu-abierto', abierto);
 }
 
 async function cerrarSesion(evento) {
@@ -484,6 +533,7 @@ document.addEventListener('click', function (evento) {
   var menu = document.getElementById('menuPerfil');
   if (perfil && menu && !perfil.contains(evento.target)) {
     menu.classList.remove('abierto');
+    perfil.classList.remove('perfil-menu-abierto');
   }
   var campana = document.querySelector('.campana-contenedor');
   var panelNotificaciones = document.getElementById('panelNotificaciones');
