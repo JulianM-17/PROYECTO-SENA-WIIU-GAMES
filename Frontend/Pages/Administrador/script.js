@@ -56,6 +56,9 @@ function cambiarPestana(idSeccion, botonClickeado) {
   var seccionDestino = document.getElementById(idSeccion);
   if (seccionDestino) {
     seccionDestino.classList.add('visible');
+    seccionDestino.querySelectorAll('tbody').forEach(function(tbody) {
+      actualizarPaginacionAdmin(tbody, false);
+    });
   }
 
   // 3. Resaltar en amarillo el botón activo en el menú lateral
@@ -152,20 +155,131 @@ function configurarMenuLateral() {
 }
 
 // Búsqueda y filtros
+var paginacionAdminPorTabla = new WeakMap();
+var elementosPorPaginaAdmin = 8;
+
+function actualizarPaginacionAdmin(tbody, reiniciarPagina) {
+  var estado = tbody && paginacionAdminPorTabla.get(tbody);
+  if (!estado) return;
+
+  if (reiniciarPagina) estado.paginaActual = 1;
+  var filas = Array.from(tbody.querySelectorAll('tr')).filter(function(fila) {
+    return !fila.querySelector('.texto-vacio');
+  });
+  var filasFiltradas = filas.filter(function(fila) {
+    return fila.dataset.filtrado !== 'true';
+  });
+  var totalPaginas = Math.max(1, Math.ceil(filasFiltradas.length / elementosPorPaginaAdmin));
+  estado.paginaActual = Math.min(estado.paginaActual, totalPaginas);
+  var inicio = (estado.paginaActual - 1) * elementosPorPaginaAdmin;
+  var filasDePagina = new Set(filasFiltradas.slice(inicio, inicio + elementosPorPaginaAdmin));
+
+  filas.forEach(function(fila) {
+    fila.style.display = filasDePagina.has(fila) ? '' : 'none';
+  });
+
+  var contenedorTabla = tbody.closest('.tabla-responsive');
+  var tabla = tbody.closest('table');
+  if (contenedorTabla && tabla) {
+    var encabezado = tabla.tHead ? tabla.tHead.getBoundingClientRect().height : 0;
+    var alturaFilasPagina = Array.from(filasDePagina).reduce(function(total, fila) {
+      return total + fila.getBoundingClientRect().height;
+    }, 0);
+    if (filasDePagina.size) {
+      estado.alturaFilaEstimada = Math.max(
+        estado.alturaFilaEstimada,
+        alturaFilasPagina / filasDePagina.size
+      );
+    }
+
+    var alturaReservada = encabezado + estado.alturaFilaEstimada * elementosPorPaginaAdmin;
+    estado.alturaMinima = Math.max(estado.alturaMinima, Math.ceil(alturaReservada));
+    contenedorTabla.style.minHeight = estado.alturaMinima + 'px';
+  }
+
+  estado.controles.replaceChildren();
+  for (var numeroPagina = 1; numeroPagina <= totalPaginas; numeroPagina++) {
+    var botonPagina = document.createElement('button');
+    botonPagina.type = 'button';
+    botonPagina.textContent = String(numeroPagina);
+    botonPagina.setAttribute('aria-label', 'Ir a la página ' + numeroPagina);
+    botonPagina.setAttribute('aria-current', numeroPagina === estado.paginaActual ? 'page' : 'false');
+
+    if (numeroPagina === estado.paginaActual) {
+      botonPagina.classList.add('activa');
+    }
+
+    botonPagina.addEventListener('click', function(evento) {
+      estado.paginaActual = Number(evento.currentTarget.textContent);
+      actualizarPaginacionAdmin(tbody, false);
+    });
+    estado.controles.appendChild(botonPagina);
+  }
+  estado.controles.hidden = filasFiltradas.length <= elementosPorPaginaAdmin;
+}
+
+function configurarPaginacionAdmin() {
+  var tablasPaginadas = [];
+  var observador = new MutationObserver(function(cambios) {
+    cambios.forEach(function(cambio) {
+      actualizarPaginacionAdmin(cambio.target, false);
+    });
+  });
+
+  document.querySelectorAll('.seccion .tabla-responsive tbody').forEach(function(tbody) {
+    var contenedorTabla = tbody.closest('.tabla-responsive');
+    if (!contenedorTabla) return;
+
+    var controles = document.createElement('nav');
+    controles.className = 'paginacion-admin';
+    controles.setAttribute('aria-label', 'Paginación de registros');
+
+    var estado = {
+      paginaActual: 1,
+      alturaFilaEstimada: 44,
+      alturaMinima: 0,
+      controles: controles
+    };
+    paginacionAdminPorTabla.set(tbody, estado);
+    tablasPaginadas.push(tbody);
+
+    contenedorTabla.insertAdjacentElement('afterend', controles);
+    observador.observe(tbody, { childList: true });
+    actualizarPaginacionAdmin(tbody, false);
+  });
+
+  window.addEventListener('resize', function() {
+    tablasPaginadas.forEach(function(tbody) {
+      var estado = paginacionAdminPorTabla.get(tbody);
+      var contenedorTabla = tbody.closest('.tabla-responsive');
+      if (!estado || !contenedorTabla) return;
+
+      estado.alturaFilaEstimada = 44;
+      estado.alturaMinima = 0;
+      contenedorTabla.style.minHeight = '';
+      if (tbody.closest('.seccion.visible')) {
+        actualizarPaginacionAdmin(tbody, false);
+      }
+    });
+  });
+}
+
 function filtrarGlobal(texto) {
   var filtro = texto.toLowerCase();
-  var filas = document.querySelectorAll('.seccion.visible tbody tr');
+  var seccionVisible = document.querySelector('.seccion.visible');
+  if (!seccionVisible) return;
+  var filas = seccionVisible.querySelectorAll('tbody tr');
   
   for (var i = 0; i < filas.length; i++) {
     if (filas[i].querySelector('.texto-vacio')) continue;
 
     var contenidoFila = filas[i].textContent.toLowerCase();
-    if (contenidoFila.indexOf(filtro) > -1) {
-      filas[i].style.display = "";
-    } else {
-      filas[i].style.display = "none";
-    }
+    filas[i].dataset.filtrado = String(contenidoFila.indexOf(filtro) === -1);
   }
+
+  seccionVisible.querySelectorAll('tbody').forEach(function(tbody) {
+    actualizarPaginacionAdmin(tbody, true);
+  });
 }
 
 function filtrarTabla(idTbody, texto) {
@@ -178,12 +292,9 @@ function filtrarTabla(idTbody, texto) {
     if (filas[i].querySelector('.texto-vacio')) continue;
 
     var contenido = filas[i].textContent.toLowerCase();
-    if (contenido.indexOf(filtro) > -1) {
-      filas[i].style.display = "";
-    } else {
-      filas[i].style.display = "none";
-    }
+    filas[i].dataset.filtrado = String(contenido.indexOf(filtro) === -1);
   }
+  actualizarPaginacionAdmin(tbody, true);
 }
 
 function filtrarEstadoTabla(idTbody, valor, indiceColumna) {
@@ -198,13 +309,10 @@ function filtrarEstadoTabla(idTbody, valor, indiceColumna) {
     var celdas = filas[i].getElementsByTagName('td');
     if (celdas.length > indiceColumna) {
       var celdaTexto = celdas[indiceColumna].textContent.toLowerCase();
-      if (filtro === "" || celdaTexto.indexOf(filtro) > -1) {
-        filas[i].style.display = "";
-      } else {
-        filas[i].style.display = "none";
-      }
+      filas[i].dataset.filtrado = String(filtro !== "" && celdaTexto.indexOf(filtro) === -1);
     }
   }
+  actualizarPaginacionAdmin(tbody, true);
 }
 
 // Perfil, cierre de sesión y notificaciones
@@ -3281,9 +3389,9 @@ function cargarDashboard() {
     // Pedidos registrados
     var pedidosInicio = Array.isArray(data.orders) ? data.orders : [];
     var botonVerVentasHome = document.getElementById('pedidosVerVentasHome');
-    if (botonVerVentasHome) botonVerVentasHome.hidden = pedidosInicio.length < 5;
+    if (botonVerVentasHome) botonVerVentasHome.hidden = pedidosInicio.length <= elementosPorPaginaAdmin;
     if (pedidosInicio.length) {
-      poblarTabla('tablaPedidosBody', pedidosInicio.slice(0, 5), function(row) {
+      poblarTabla('tablaPedidosBody', pedidosInicio, function(row) {
         var estadoClase = row.estado === 'PAGADA'
           ? 'etiqueta-verde'
           : row.estado === 'ANULADA'
@@ -4855,6 +4963,7 @@ document.addEventListener('DOMContentLoaded', function() {
     ?.addEventListener('click', limpiarNotificacionesAdmin);
   configurarOrdenamientoUsuarios();
   configurarOrdenamientoTodasLasTablas();
+  configurarPaginacionAdmin();
   configurarAccionesSolicitudesGarantia();
   configurarAccionesGarantias();
   cargarDashboard();
