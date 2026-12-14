@@ -219,6 +219,7 @@ CREATE TABLE garantia (
     fecha_inicio DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     fecha_fin DATETIME NOT NULL,
     estado ENUM('VIGENTE','VENCIDA', 'ANULADA', 'SUSPENDIDA') NOT NULL DEFAULT 'VIGENTE',
+    descripcion_estado VARCHAR(500) NULL,
     UNIQUE KEY uq_garantia_detalle_venta (id_detalle_venta),
     CONSTRAINT chk_fechas_garantia CHECK (fecha_fin > fecha_inicio)
 );

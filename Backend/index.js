@@ -4,6 +4,7 @@ const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
+const { strToU8, zipSync } = require("fflate");
 const pool = require("./db.js");
 
 const app = express();
@@ -590,6 +591,14 @@ function ensureWarrantyStatusSchema() {
            MODIFY estado
            ENUM('VIGENTE', 'VENCIDA', 'ANULADA', 'SUSPENDIDA')
            NOT NULL DEFAULT 'VIGENTE'`,
+        );
+      }
+      const [descriptionColumns] = await pool.query(
+        "SHOW COLUMNS FROM garantia LIKE 'descripcion_estado'",
+      );
+      if (!descriptionColumns.length) {
+        await pool.query(
+          "ALTER TABLE garantia ADD COLUMN descripcion_estado VARCHAR(500) NULL",
         );
       }
     })().catch((error) => {
@@ -1928,16 +1937,54 @@ app.post("/api/appointments", requireUserSession, async (req, res) => {
     String(now.getDate()).padStart(2, "0"),
   ].join("-");
 
+  const [yearToday, monthToday, dayToday] = today.split("-").map(Number);
+  const nextMonthIndex = monthToday;
+  const nextMonthYear = yearToday + Math.floor(nextMonthIndex / 12);
+  const nextMonth = nextMonthIndex % 12;
+  const lastDayNextMonth = new Date(
+    Date.UTC(nextMonthYear, nextMonth + 1, 0),
+  ).getUTCDate();
+  const maxAppointmentDate = [
+    nextMonthYear,
+    String(nextMonth + 1).padStart(2, "0"),
+    String(Math.min(dayToday, lastDayNextMonth)).padStart(2, "0"),
+  ].join("-");
+  const isValidAppointmentDate =
+    /^\d{4}-\d{2}-\d{2}$/.test(appointmentDate) &&
+    !Number.isNaN(dateValue.getTime()) &&
+    dateValue.toISOString().slice(0, 10) === appointmentDate;
+
+  if (!isValidAppointmentDate) {
+    return res.status(400).json({
+      ok: false,
+      message: "Selecciona una fecha válida para la cita.",
+    });
+  }
+  if (appointmentDate < today) {
+    return res.status(400).json({
+      ok: false,
+      message: "La fecha de la cita no puede ser anterior a hoy.",
+    });
+  }
+  if (appointmentDate > maxAppointmentDate) {
+    return res.status(400).json({
+      ok: false,
+      message: "Solo puedes agendar con máximo un mes de anticipación.",
+    });
+  }
+  if (dateValue.getUTCDay() === 0) {
+    return res.status(400).json({
+      ok: false,
+      message: "No se pueden agendar citas los domingos.",
+    });
+  }
+
   if (
     equipment.length < 2 ||
     equipment.length > 100 ||
     description.length < 10 ||
     description.length > 1000 ||
     !/^\d{10}$/.test(phone) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(appointmentDate) ||
-    Number.isNaN(dateValue.getTime()) ||
-    dateValue.toISOString().slice(0, 10) !== appointmentDate ||
-    appointmentDate < today ||
     !validServiceTypes.includes(serviceType)
   ) {
     return res.status(400).json({
@@ -2230,6 +2277,7 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
          dv.cantidad AS quantity,
          DATE(v.fecha) AS buyDate,
          DATE(g.fecha_fin) AS expDate,
+         g.descripcion_estado AS statusDescription,
          DATE(g.fecha_fin) >= CURRENT_DATE() AS canChangeStatus,
          CASE
            WHEN DATE(g.fecha_fin) < CURRENT_DATE() THEN 'Vencida'
@@ -2476,6 +2524,397 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
       ok: false,
       message: "No se pudo cargar el dashboard del administrador.",
       error: error.message,
+    });
+  }
+});
+
+const REPORT_PERIODS = new Set(["weekly", "fortnightly", "annual"]);
+const REPORT_FIELDS = new Set([
+  "total",
+  "orders",
+  "average",
+  "periodSales",
+  "topProducts",
+]);
+
+async function consultarReporteVentasAdmin(period) {
+  const isAnnual = period === "annual";
+  const days = period === "weekly" ? 7 : 15;
+  const periodFormat = isAnnual ? "%Y-%m" : "%Y-%m-%d";
+  const startDateSql = isAnnual
+    ? "MAKEDATE(YEAR(CURDATE()), 1)"
+    : `DATE_SUB(CURDATE(), INTERVAL ${days - 1} DAY)`;
+  const dateRangeFilter =
+    `v.fecha >= ${startDateSql} AND v.fecha < DATE_ADD(CURDATE(), INTERVAL 1 DAY)`;
+  const [rangeRows] = await pool.query(
+    `SELECT DATE_FORMAT(${startDateSql}, '%Y-%m-%d') AS startDate,
+            DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS endDate`,
+  );
+  const [salesRows] = await pool.query(
+    `SELECT
+       DATE_FORMAT(DATE(v.fecha), ?) AS period,
+       COUNT(DISTINCT v.id_venta) AS orderCount,
+       COALESCE(SUM(dv.subtotal), 0) AS total
+     FROM venta v
+     LEFT JOIN detalle_venta dv ON dv.id_venta = v.id_venta
+     WHERE v.estado = 'PAGADA' AND ${dateRangeFilter}
+     GROUP BY period
+     ORDER BY period`,
+    [periodFormat],
+  );
+  const [productRows] = await pool.query(
+    `SELECT
+       p.nombre AS name,
+       SUM(dv.cantidad) AS quantity,
+       SUM(dv.subtotal) AS total
+     FROM venta v
+     INNER JOIN detalle_venta dv ON dv.id_venta = v.id_venta
+     INNER JOIN producto p ON p.id_producto = dv.id_producto
+     WHERE v.estado = 'PAGADA' AND ${dateRangeFilter}
+     GROUP BY p.id_producto, p.nombre
+     ORDER BY quantity DESC, total DESC
+     LIMIT 10`,
+  );
+  const total = salesRows.reduce(
+    (sum, row) => sum + Number(row.total || 0),
+    0,
+  );
+  const orderCount = salesRows.reduce(
+    (sum, row) => sum + Number(row.orderCount || 0),
+    0,
+  );
+  const groupedSales = new Map(
+    salesRows.map((row) => [
+      String(row.period),
+      {
+        total: Number(row.total || 0),
+        orderCount: Number(row.orderCount || 0),
+      },
+    ]),
+  );
+  const salesByPeriod = [];
+  const startDate = new Date(`${rangeRows[0].startDate}T00:00:00Z`);
+  const endDate = new Date(`${rangeRows[0].endDate}T00:00:00Z`);
+  if (isAnnual) {
+    const month = new Date(Date.UTC(startDate.getUTCFullYear(), 0, 1));
+    while (month <= endDate) {
+      const key = month.toISOString().slice(0, 7);
+      const values = groupedSales.get(key) || { total: 0, orderCount: 0 };
+      salesByPeriod.push({ period: key, ...values });
+      month.setUTCMonth(month.getUTCMonth() + 1);
+    }
+  } else {
+    const day = new Date(startDate);
+    while (day <= endDate) {
+      const key = day.toISOString().slice(0, 10);
+      const values = groupedSales.get(key) || { total: 0, orderCount: 0 };
+      salesByPeriod.push({ period: key, ...values });
+      day.setUTCDate(day.getUTCDate() + 1);
+    }
+  }
+  const labels = {
+    weekly: "Semanal",
+    fortnightly: "Quincenal",
+    annual: `Anual ${String(rangeRows[0].startDate).slice(0, 4)}`,
+  };
+
+  return {
+    period,
+    label: labels[period],
+    startDate: rangeRows[0].startDate,
+    endDate: rangeRows[0].endDate,
+    total,
+    orderCount,
+    averageOrder: orderCount ? total / orderCount : 0,
+    salesByPeriod,
+    topProducts: productRows.map((row) => ({
+      name: row.name,
+      quantity: Number(row.quantity || 0),
+      total: Number(row.total || 0),
+    })),
+  };
+}
+
+app.get("/api/admin/reports/sales", requireAdmin, async (req, res) => {
+  const period = String(req.query.period || "weekly");
+  if (!REPORT_PERIODS.has(period)) {
+    return res.status(400).json({
+      ok: false,
+      message: "Selecciona un periodo semanal, quincenal o anual.",
+    });
+  }
+  try {
+    const report = await consultarReporteVentasAdmin(period);
+    return res.json({ ok: true, report });
+  } catch (error) {
+    console.error("Error cargando el reporte de ventas:", error.message);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudo cargar el reporte de ventas.",
+    });
+  }
+});
+
+function escaparXmlReporte(value) {
+  return String(value == null ? "" : value)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function crearExcelReporteVentas(report, selectedFields) {
+  const rows = [];
+  const mergedRanges = [];
+  function addRow(values, styles, height) {
+    const rowNumber = rows.length + 1;
+    const styleForCell = (index) =>
+      Array.isArray(styles) ? styles[index] : styles;
+    const cells = values.map((value, index) => {
+      const reference = `${String.fromCharCode(65 + index)}${rowNumber}`;
+      const style = styleForCell(index);
+      const styleAttribute = style === undefined ? "" : ` s="${style}"`;
+      if (value === "") return `<c r="${reference}"${styleAttribute}/>`;
+      if (typeof value === "number" && Number.isFinite(value)) {
+        return `<c r="${reference}"${styleAttribute}><v>${value}</v></c>`;
+      }
+      return `<c r="${reference}" t="inlineStr"${styleAttribute}><is><t xml:space="preserve">${escaparXmlReporte(value)}</t></is></c>`;
+    }).join("");
+    const heightAttribute = height ? ` ht="${height}" customHeight="1"` : "";
+    rows.push(`<row r="${rowNumber}"${heightAttribute}>${cells}</row>`);
+    return rowNumber;
+  }
+
+  function addMergedRow(value, style, height) {
+    const rowNumber = addRow([value, "", ""], style, height);
+    mergedRanges.push(`A${rowNumber}:C${rowNumber}`);
+    return rowNumber;
+  }
+
+  function addSection(title) {
+    addMergedRow(title, 3, 23);
+  }
+
+  function addTableHeader(values) {
+    addRow(values, 4, 21);
+  }
+
+  function addDataRow(values, rowIndex, columnTypes) {
+    const stripe = rowIndex % 2 === 0;
+    const styles = values.map((value, index) => {
+      const type = columnTypes[index] || "text";
+      if (type === "currency") return stripe ? 7 : 8;
+      if (type === "number") return stripe ? 9 : 10;
+      return stripe ? 5 : 6;
+    });
+    addRow(values, styles);
+  }
+
+  addMergedRow("WIIU-GAMES | REPORTE DE VENTAS", 1, 34);
+  addMergedRow(
+    `${report.label} · ${report.startDate} al ${report.endDate}`,
+    2,
+    22,
+  );
+  addRow([]);
+
+  const summaryRows = [];
+  if (selectedFields.has("total")) {
+    summaryRows.push(["Ventas totales", report.total, "currency"]);
+  }
+  if (selectedFields.has("orders")) {
+    summaryRows.push(["Pedidos pagados", report.orderCount, "number"]);
+  }
+  if (selectedFields.has("average")) {
+    summaryRows.push(["Ticket promedio", report.averageOrder, "currency"]);
+  }
+  if (summaryRows.length) {
+    addSection("RESUMEN");
+    addTableHeader(["Indicador", "Resultado"]);
+    summaryRows.forEach((item, index) => {
+      addDataRow([item[0], item[1]], index, ["text", item[2]]);
+    });
+    addRow([]);
+  }
+
+  if (selectedFields.has("periodSales")) {
+    addSection(report.period === "annual" ? "VENTAS POR MES" : "VENTAS POR DÍA");
+    const includeOrderColumn = selectedFields.has("orders");
+    addTableHeader([
+      report.period === "annual" ? "Mes" : "Fecha",
+      "Ventas",
+      ...(includeOrderColumn ? ["Pedidos pagados"] : []),
+    ]);
+    report.salesByPeriod.forEach((item, index) => {
+      const periodLabel = report.period === "annual"
+        ? new Intl.DateTimeFormat("es-CO", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(`${item.period}-01T00:00:00Z`))
+        : item.period;
+      const values = [periodLabel, item.total];
+      const types = ["text", "currency"];
+      if (includeOrderColumn) {
+        values.push(item.orderCount);
+        types.push("number");
+      }
+      addDataRow(values, index, types);
+    });
+    addRow([]);
+  }
+
+  if (selectedFields.has("topProducts")) {
+    addSection("PRODUCTOS MÁS VENDIDOS");
+    addTableHeader(["Producto", "Unidades", "Ventas"]);
+    report.topProducts.forEach((product, index) => {
+      const name = String(product.name || "");
+      addDataRow(
+        [/^[=+\-@]/.test(name) ? `'${name}` : name, product.quantity, product.total],
+        index,
+        ["text", "number", "currency"],
+      );
+    });
+  }
+
+  const worksheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+  <dimension ref="A1:C${rows.length}"/>
+  <sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
+  <cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="20" customWidth="1"/></cols>
+  <sheetData>${rows.join("")}</sheetData>
+  <mergeCells count="${mergedRanges.length}">${mergedRanges.map((range) => `<mergeCell ref="${range}"/>`).join("")}</mergeCells>
+  <pageMargins left="0.35" right="0.35" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
+  <pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot; #,##0"/></numFmts>
+  <fonts count="4">
+    <font><sz val="10"/><name val="Aptos"/></font>
+    <font><b/><sz val="18"/><color rgb="FFFFFFFF"/><name val="Aptos Display"/></font>
+    <font><i/><sz val="10"/><color rgb="FF475569"/><name val="Aptos"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Aptos"/></font>
+  </fonts>
+  <fills count="6">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF101B32"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF263858"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF3B5B82"/><bgColor indexed="64"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/><bgColor indexed="64"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border><left/><right/><top/><bottom style="thin"><color rgb="FFE2E8F0"/></bottom><diagonal/></border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="11">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="3" fontId="0" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets><sheet name="Reporte de ventas" sheetId="1" r:id="rId1"/></sheets>
+</workbook>`;
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>`;
+  const rootRelationshipsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>`;
+  const workbookRelationshipsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+  const created = new Date().toISOString();
+  const corePropertiesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:creator>WiiU-Games</dc:creator><dc:title>${escaparXmlReporte(`Reporte ${report.label}`)}</dc:title>
+  <dcterms:created xsi:type="dcterms:W3CDTF">${created}</dcterms:created>
+</cp:coreProperties>`;
+  const appPropertiesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
+  <Application>WiiU-Games</Application>
+</Properties>`;
+  return zipSync({
+    "[Content_Types].xml": strToU8(contentTypesXml),
+    "_rels/.rels": strToU8(rootRelationshipsXml),
+    "docProps/app.xml": strToU8(appPropertiesXml),
+    "docProps/core.xml": strToU8(corePropertiesXml),
+    "xl/workbook.xml": strToU8(workbookXml),
+    "xl/_rels/workbook.xml.rels": strToU8(workbookRelationshipsXml),
+    "xl/styles.xml": strToU8(stylesXml),
+    "xl/worksheets/sheet1.xml": strToU8(worksheetXml),
+  }, { level: 6 });
+}
+
+app.post("/api/admin/reports/sales/export", requireAdmin, async (req, res) => {
+  const period = String(req.body?.period || "");
+  const fields = req.body?.fields;
+  if (!REPORT_PERIODS.has(period)) {
+    return res.status(400).json({
+      ok: false,
+      message: "Selecciona un periodo semanal, quincenal o anual.",
+    });
+  }
+  if (
+    !Array.isArray(fields) ||
+    fields.length === 0 ||
+    fields.some((field) => typeof field !== "string" || !REPORT_FIELDS.has(field))
+  ) {
+    return res.status(400).json({
+      ok: false,
+      message: "Selecciona al menos un dato válido para el reporte.",
+    });
+  }
+
+  try {
+    const report = await consultarReporteVentasAdmin(period);
+    const selectedFields = new Set(fields);
+    const buffer = crearExcelReporteVentas(report, selectedFields);
+    const filename =
+      `reporte-${report.period}-${report.startDate}-${report.endDate}.xlsx`;
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${filename}"`,
+    );
+    return res.send(Buffer.from(buffer));
+  } catch (error) {
+    console.error("Error generando el Excel del reporte:", error.message);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudo generar el archivo Excel.",
     });
   }
 });
@@ -6856,6 +7295,7 @@ app.patch(
   async (req, res) => {
     const warrantyId = Number(req.params.id);
     const requestedStatus = String(req.body?.status || "").toUpperCase();
+    const description = String(req.body?.description || "").trim();
     if (!Number.isInteger(warrantyId) || warrantyId <= 0) {
       return res.status(400).json({ ok: false, message: "ID de garantía inválido." });
     }
@@ -6863,6 +7303,12 @@ app.patch(
       return res.status(400).json({
         ok: false,
         message: "Selecciona un estado válido para la garantía.",
+      });
+    }
+    if (description.length < 3 || description.length > 500) {
+      return res.status(400).json({
+        ok: false,
+        message: "La descripción debe tener entre 3 y 500 caracteres.",
       });
     }
 
@@ -6911,11 +7357,11 @@ app.patch(
 
       const [result] = await pool.query(
         `UPDATE garantia
-         SET estado = ?
+         SET estado = ?, descripcion_estado = ?
          WHERE id_garantia = ?
            AND estado = ?
            AND fecha_fin >= CURRENT_DATE()`,
-        [requestedStatus, warrantyId, currentStatus],
+        [requestedStatus, description, warrantyId, currentStatus],
       );
       if (!result.affectedRows) {
         return res.status(409).json({

@@ -211,6 +211,12 @@ body {
   letter-spacing: 0.01em;
 }
 
+.ayuda-fecha-cita {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .campo input {
   padding: 13px 16px;
   border: 1.5px solid var(--border);

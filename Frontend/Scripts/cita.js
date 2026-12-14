@@ -72,13 +72,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  // Configurar fecha mínima permitida (Hoy)
+  // Limitar las citas desde hoy hasta un mes calendario y excluir los domingos.
   if (fechaInput) {
     const hoy = new Date();
     const yyyy = hoy.getFullYear();
     const mm = String(hoy.getMonth() + 1).padStart(2, "0");
     const dd = String(hoy.getDate()).padStart(2, "0");
     fechaInput.min = `${yyyy}-${mm}-${dd}`;
+    const ultimoDiaMesSiguiente = new Date(
+      hoy.getFullYear(),
+      hoy.getMonth() + 2,
+      0,
+    ).getDate();
+    const fechaMaxima = new Date(
+      hoy.getFullYear(),
+      hoy.getMonth() + 1,
+      Math.min(hoy.getDate(), ultimoDiaMesSiguiente),
+    );
+    fechaInput.max = [
+      fechaMaxima.getFullYear(),
+      String(fechaMaxima.getMonth() + 1).padStart(2, "0"),
+      String(fechaMaxima.getDate()).padStart(2, "0"),
+    ].join("-");
   }
 
   /**
@@ -276,7 +291,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (fechaSeleccionada < hoy) {
         mostrarError(fechaInput, "La fecha no puede ser anterior al día de hoy.");
-        fechaInput.value = "";
+      } else if (fechaInput.value > fechaInput.max) {
+        mostrarError(fechaInput, "Solo puedes agendar con máximo un mes de anticipación.");
+      } else if (fechaSeleccionada.getDay() === 0) {
+        mostrarError(fechaInput, "No se pueden agendar citas los domingos.");
       } else {
         marcarValido(fechaInput);
       }
@@ -391,6 +409,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       hoy.setHours(0, 0, 0, 0);
       if (fechaSel < hoy) {
         mostrarError(fechaInput, "La fecha no puede ser anterior al día de hoy.");
+        esValido = false;
+      } else if (fechaInput.value > fechaInput.max) {
+        mostrarError(fechaInput, "Solo puedes agendar con máximo un mes de anticipación.");
+        esValido = false;
+      } else if (fechaSel.getDay() === 0) {
+        mostrarError(fechaInput, "No se pueden agendar citas los domingos.");
         esValido = false;
       }
     }

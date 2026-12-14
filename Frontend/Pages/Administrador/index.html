@@ -49,6 +49,11 @@
           <span>Ventas</span>
         </button>
 
+        <button class="boton-menu" data-seccion="seccion-reportes" onclick="cambiarPestana('seccion-reportes', this)">
+          <i class="fi fi-rr-chart-histogram"></i>
+          <span>Reportes</span>
+        </button>
+
         <button class="boton-menu" data-seccion="seccion-garantias" onclick="cambiarPestana('seccion-garantias', this)">
           <i class="fi fi-rr-shield-check"></i>
           <span>Garantías</span>
@@ -402,6 +407,77 @@
         </div>
       </section>
 
+<!-- Reportes -->
+<section id="seccion-reportes" class="seccion">
+  <div class="cabecera-modulo">
+    <div>
+      <h2>Reportes de la tienda</h2>
+      <p>Consulta ventas por periodo, pedidos y productos con mayor movimiento.</p>
+      <p id="reportePeriodoFechas" class="reporte-periodo-fechas">Cargando reporte...</p>
+    </div>
+    <label class="selector-periodo-grafico">
+      <span>Periodo de ventas</span>
+      <select id="filtroPeriodoReportes" aria-label="Periodo de los reportes" onchange="cambiarPeriodoReporte(this.value)">
+        <option value="weekly">Semanal</option>
+        <option value="fortnightly">Quincenal</option>
+        <option value="annual">Anual (año actual)</option>
+      </select>
+    </label>
+    <div class="reportes-acciones">
+      <button type="button" class="boton-amarillo" onclick="descargarReporteExcelAdmin()">Descargar Excel (.xlsx)</button>
+    </div>
+  </div>
+
+  <fieldset class="reportes-campos">
+    <legend>Datos incluidos en el Excel</legend>
+    <label><input type="checkbox" name="campoReporte" value="total" checked> Ventas totales</label>
+    <label><input type="checkbox" name="campoReporte" value="orders" checked> Pedidos pagados</label>
+    <label><input type="checkbox" name="campoReporte" value="average" checked> Ticket promedio</label>
+    <label><input type="checkbox" name="campoReporte" value="periodSales" checked> Detalle por día o mes</label>
+    <label><input type="checkbox" name="campoReporte" value="topProducts" checked> Productos más vendidos</label>
+  </fieldset>
+
+  <div class="fila-tarjetas reportes-resumen">
+    <div class="tarjeta-resumen">
+      <span>Ventas del periodo</span>
+      <h2 id="reporteVentasPeriodo">$ 0</h2>
+    </div>
+    <div class="tarjeta-resumen">
+      <span>Pedidos pagados del periodo</span>
+      <h2 id="reportePedidosPeriodo">0</h2>
+    </div>
+    <div class="tarjeta-resumen">
+      <span>Promedio por pedido</span>
+      <h2 id="reportePromedioPedido">$ 0</h2>
+    </div>
+  </div>
+
+  <div class="fila-doble">
+    <div class="caja-panel">
+      <div class="encabezado-caja"><h3>Ventas por día</h3></div>
+      <div class="tabla-responsive">
+        <table class="tabla-panel">
+          <thead><tr><th id="encabezadoFechaReporte">Fecha</th><th>Ventas</th></tr></thead>
+          <tbody id="tablaReporteVentasBody">
+            <tr><td colspan="2" class="texto-vacio">Cargando ventas...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="caja-panel">
+      <div class="encabezado-caja"><h3>Productos más vendidos</h3></div>
+      <div class="tabla-responsive">
+        <table class="tabla-panel">
+          <thead><tr><th>Producto</th><th>Unidades</th><th>Ventas</th></tr></thead>
+          <tbody id="tablaReporteProductosBody">
+            <tr><td colspan="3" class="texto-vacio">Cargando productos...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- Garantías -->
 <section id="seccion-garantias" class="seccion">
         
@@ -425,7 +501,7 @@
           </div>
 
           <div class="tabla-responsive">
-            <table class="tabla-panel">
+            <table class="tabla-panel" id="tablaGarantias">
             <thead>
               <tr>
                 <th>ID Garantía</th>
@@ -434,12 +510,13 @@
                 <th>Fecha Compra</th>
                 <th>Vencimiento</th>
                 <th>Estado</th>
+                <th>Descripción del cambio</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody id="tablaGarantiasBody">
               <tr>
-                <td colspan="7" class="texto-vacio">Las garantías aparecerán aquí al confirmarse las compras.</td>
+                <td colspan="8" class="texto-vacio">Las garantías aparecerán aquí al confirmarse las compras.</td>
               </tr>
             </tbody>
             </table>

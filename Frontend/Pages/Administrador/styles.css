@@ -688,6 +688,92 @@ body {
   margin-bottom: 24px;
 }
 
+#seccion-reportes .reportes-resumen {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+#seccion-reportes .selector-periodo-grafico {
+  display: grid;
+  gap: 5px;
+  color: #8a9bb5;
+  font-size: 11px;
+}
+
+#seccion-reportes .cabecera-modulo {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.reporte-periodo-fechas {
+  margin-top: 5px;
+  color: #8a9bb5;
+  font-size: 11px;
+}
+
+.reportes-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reportes-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin: 0 0 22px;
+  padding: 14px 18px;
+  border: 1px solid #263752;
+  border-radius: 10px;
+}
+
+.reportes-campos legend {
+  padding: 0 7px;
+  color: #c3d0e5;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.reportes-campos label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #c3d0e5;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.reportes-campos input {
+  accent-color: #f5a623;
+}
+
+#tablaGarantias {
+  min-width: 1260px;
+}
+
+#tablaGarantias th:nth-child(1),
+#tablaGarantias td:nth-child(1) { width: 105px; }
+#tablaGarantias th:nth-child(2),
+#tablaGarantias td:nth-child(2) { width: 170px; }
+#tablaGarantias th:nth-child(3),
+#tablaGarantias td:nth-child(3) { width: 170px; }
+#tablaGarantias th:nth-child(4),
+#tablaGarantias td:nth-child(4),
+#tablaGarantias th:nth-child(5),
+#tablaGarantias td:nth-child(5) { width: 120px; }
+#tablaGarantias th:nth-child(6),
+#tablaGarantias td:nth-child(6) { width: 155px; }
+#tablaGarantias th:nth-child(7),
+#tablaGarantias td:nth-child(7) {
+  width: 300px;
+  padding-right: 22px;
+}
+#tablaGarantias th:nth-child(8),
+#tablaGarantias td:nth-child(8) {
+  width: 140px;
+  padding-left: 22px;
+}
+
 .tarjeta-resumen {
   background-color: #0c1527;
   border: 1px solid #16223d;
@@ -884,6 +970,26 @@ body {
   background: #080f1e;
   color: #ffffff;
   font: inherit;
+}
+
+.input-descripcion-garantia {
+  display: block;
+  width: 100%;
+  min-width: 250px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid #263752;
+  border-radius: 7px;
+  background: #080f1e;
+  color: #ffffff;
+  font: inherit;
+  font-size: 11px;
+  resize: vertical;
+}
+
+.input-descripcion-garantia:focus-visible {
+  outline: 2px solid #f5a623;
+  outline-offset: 2px;
 }
 
 .select-estado-garantia:focus-visible,
@@ -2938,6 +3044,47 @@ html[data-theme="light"] .modal-detalle-venta .detalle-venta-total {
   color: #b45309;
 }
 
+html[data-theme="light"] .modal-detalle-servicio {
+  border-color: #dbe3ef;
+  background: #ffffff;
+  color: #1e293b;
+}
+
+html[data-theme="light"] .modal-detalle-servicio .cabecera-modal-detalle {
+  border-bottom-color: #e2e8f0;
+}
+
+html[data-theme="light"] .modal-detalle-servicio .cabecera-modal-detalle p,
+html[data-theme="light"] .modal-detalle-servicio .lista-detalle-servicio dt {
+  color: #64748b;
+}
+
+html[data-theme="light"] .modal-detalle-servicio .cabecera-modal-detalle h2,
+html[data-theme="light"] .modal-detalle-servicio .lista-detalle-servicio dd,
+html[data-theme="light"] .modal-detalle-servicio .campo-edicion-detalle {
+  color: #1e293b;
+}
+
+html[data-theme="light"] .modal-detalle-servicio .lista-detalle-servicio div {
+  border-bottom-color: #e2e8f0;
+}
+
+html[data-theme="light"] .modal-detalle-servicio .btn-cerrar-detalle {
+  color: #64748b;
+}
+
+html[data-theme="light"] .modal-detalle-servicio .campo-edicion-detalle input,
+html[data-theme="light"] .modal-detalle-servicio .campo-edicion-detalle select,
+html[data-theme="light"] .modal-detalle-servicio .campo-edicion-detalle textarea {
+  border-color: #dbe3ef;
+  background: #ffffff;
+  color: #1e293b;
+}
+
+html[data-theme="light"] .modal-detalle-servicio .mensaje-error-general {
+  color: #b91c1c;
+}
+
 html[data-theme="light"] .campana-alerta.tiene-no-leidas {
   border-color: #f5a623;
   background-color: #fff7ed;
@@ -2986,6 +3133,32 @@ html[data-theme="light"] .campo-grupo select,
 html[data-theme="light"] .campo-grupo textarea,
 html[data-theme="light"] .select-estado-solicitud {
   color: #1e293b;
+}
+
+html[data-theme="light"] .select-estado-garantia,
+html[data-theme="light"] .input-descripcion-garantia {
+  border-color: #dbe3ef;
+  background: #ffffff;
+  color: #1e293b;
+}
+
+html[data-theme="light"] #seccion-reportes .selector-periodo-grafico {
+  color: #64748b;
+}
+
+html[data-theme="light"] #seccion-reportes .selector-periodo-grafico select {
+  border-color: #dbe3ef;
+  background-color: #ffffff;
+  color: #1e293b;
+}
+
+html[data-theme="light"] .reportes-campos {
+  border-color: #dbe3ef;
+}
+
+html[data-theme="light"] .reportes-campos legend,
+html[data-theme="light"] .reportes-campos label {
+  color: #334155;
 }
 
 html[data-theme="light"] .caja-buscar input::placeholder,
