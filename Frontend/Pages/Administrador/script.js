@@ -1,5 +1,5 @@
 
-// Panel de administración
+// Panel de administración: configuración y lógica principal.
 var API_BASE = 'http://localhost:3000';
 
 var tipoModalActual = "";
@@ -9,7 +9,7 @@ var sessionToken =
   sessionStorage.getItem('sessionToken') ||
   '';
 
-// Notificaciones
+// Notificaciones: avisos de estado al usuario.
 function mostrarToast(tipo, mensaje) {
   var contenedor = document.getElementById('contenedor-toast');
   if (!contenedor) {
@@ -41,7 +41,7 @@ function mostrarToast(tipo, mensaje) {
   }, 3500);
 }
 
-// Navegación
+// Navegación: cambio de vistas y menú lateral.
 function cambiarPestana(idSeccion, botonClickeado) {
   var menuLateral = document.querySelector('.menu-lateral');
   if (menuLateral) menuLateral.classList.remove('menu-movil-abierto');
@@ -102,7 +102,7 @@ function irAVentasAdmin() {
   cambiarPestana('seccion-ventas', botonVentas);
 }
 
-// Reportes
+// Reportes: consulta y exportación de ventas.
 function cambiarPeriodoReporte(valor) {
   cargarReporteAdmin(valor);
 }
@@ -318,7 +318,7 @@ function configurarMenuLateral() {
   });
 }
 
-// Búsqueda y filtros
+// Búsqueda y filtros: consulta de registros.
 var paginacionAdminPorTabla = new WeakMap();
 var elementosPorPaginaAdmin = 8;
 
@@ -484,7 +484,7 @@ function filtrarEstadoTabla(idTbody, valor, indiceColumna) {
   actualizarPaginacionAdmin(tbody, true);
 }
 
-// Perfil y sesión
+// Perfil y sesión: opciones de cuenta y salida.
 function toggleMenuPerfil() {
   var menu = document.getElementById('menuPerfil');
   var perfil = document.querySelector('.perfil-usuario');
@@ -906,7 +906,7 @@ function cargarNotificacionesAdmin() {
   });
 }
 
-// Formularios
+// Formularios: creación y edición de registros.
 var categoriasDisponibles = [];
 var marcasDisponibles = [];
 var categoriasCatalogoAdmin = [];
@@ -1938,7 +1938,7 @@ function formatearTelefonoClienteAdmin(valorId, prefijoId) {
   return digitos ? document.getElementById(prefijoId).value + ' ' + digitos : '';
 }
 
-// Validación de formularios
+// Validación de formularios: revisión de campos.
 function marcarErrorCampo(input, mensaje) {
   if (!input) return;
   input.classList.add('campo-invalido');
@@ -3318,7 +3318,7 @@ function renderizarReportesAdmin(reporte) {
   }
 }
 
-// Carga de datos
+// Carga de datos: actualización de las secciones.
 var detalleVentaRequestId = 0;
 var detalleVentaActual = null;
 var resumenFinancieroActual = null;
@@ -3754,7 +3754,7 @@ function cargarDashboard() {
       inventoryBranchSelect.value = selectedBranchId;
     }
 
-    // Resumen
+    // Resumen: indicadores principales.
     var el;
     el = document.getElementById('homeVentasTotales');
     if (el) el.textContent = '$ ' + Number(data.summary.salesTotal || 0).toLocaleString('es-CO');
@@ -3766,7 +3766,7 @@ function cargarDashboard() {
     if (el) el.textContent = data.summary.clientsCount || 0;
 
     renderizarGraficoVentas(data.salesTrend);
-    // Productos más vendidos
+    // Productos más vendidos: ranking de ventas.
     if (data.topProducts && data.topProducts.length > 0) {
       var contenedorTop = document.getElementById('contenedorTopProductos');
       if (contenedorTop) {
@@ -3825,7 +3825,7 @@ function cargarDashboard() {
       }
     }
 
-    // Pedidos
+    // Pedidos: registros recientes.
     var pedidosInicio = Array.isArray(data.orders) ? data.orders : [];
     var botonVerVentasHome = document.getElementById('pedidosVerVentasHome');
     if (botonVerVentasHome) botonVerVentasHome.hidden = pedidosInicio.length <= elementosPorPaginaAdmin;
@@ -3908,7 +3908,7 @@ function cargarDashboard() {
       );
     }
 
-    // Inventario
+    // Inventario: productos y existencias.
     if (data.inventory) {
       poblarTabla('tablaInventarioBody', data.inventory, function(row) {
         var stockTexto = row.stock + ' uds';
@@ -3965,7 +3965,7 @@ function cargarDashboard() {
       }
     }
 
-    // Garantías
+    // Garantías: seguimiento de coberturas.
     if (data.warranties) {
       poblarTabla('tablaGarantiasBody', data.warranties, function(row) {
         var estadosSeguimiento = [
@@ -4050,7 +4050,7 @@ function cargarDashboard() {
       }
     }
 
-    // Mantenimientos
+    // Mantenimientos: órdenes de servicio.
     var maintenanceRows = (data.maintenance || []).slice();
     (data.appointments || []).filter(function(appointment) {
       return appointment.serviceType === 'MANTENIMIENTO';
@@ -4072,7 +4072,7 @@ function cargarDashboard() {
       });
     }
 
-    // Reparaciones
+    // Reparaciones: órdenes de taller.
     var repairRows = (data.repairs || []).slice();
     (data.appointments || []).filter(function(appointment) {
       return appointment.serviceType === 'REPARACION';
@@ -4095,7 +4095,7 @@ function cargarDashboard() {
       });
     }
 
-    // Descuentos
+    // Descuentos: promociones disponibles.
     if (data.discounts) {
       descuentosDisponibles = data.discounts;
       poblarTabla('tablaDescuentosBody', data.discounts, function(row) {
@@ -4109,7 +4109,7 @@ function cargarDashboard() {
       }).length;
     }
 
-    // Usuarios
+    // Usuarios: cuentas registradas.
     if (data.users) {
       poblarTabla('tablaClientesBody', data.users, function(row) {
         var id = Number(row.id);
@@ -4153,7 +4153,7 @@ function cargarDashboard() {
       if (el) el.textContent = usuariosNuevos;
     }
 
-    // Reseñas
+    // Reseñas: opiniones de clientes.
     var resenas = Array.isArray(data.reviews) ? data.reviews : [];
     var tbodyResenas = document.getElementById('tablaResenasBody');
     if (tbodyResenas && resenas.length === 0) {
@@ -4186,7 +4186,7 @@ function cargarDashboard() {
     el = document.getElementById('resVerificadas');
     if (el) el.textContent = resenas.filter(function(row) { return Boolean(row.verified); }).length;
 
-    // Resumen financiero
+    // Resumen financiero: ventas y metas.
     resumenFinancieroActual = data.summary.monthlyFinancial;
     if (!resumenFinancieroActual) {
       console.error('El backend no devolvió summary.monthlyFinancial.');
@@ -4227,7 +4227,7 @@ function cargarDashboard() {
   });
 }
 
-// Tablas
+// Tablas: renderizado de registros.
 function poblarTabla(idTbody, datos, generarFila) {
   var tbody = document.getElementById(idTbody);
   if (!tbody) return;
@@ -4256,7 +4256,7 @@ function aplicarEtiquetasMoviles(fila) {
   });
 }
 
-// Guardado
+// Guardado: envío de cambios.
 async function subirImagenProducto(file) {
   var response = await fetch(API_BASE + '/api/admin/product-images', {
     method: 'POST',
@@ -4803,7 +4803,7 @@ async function guardarDatos(evento) {
   });
 }
 
-// Acciones de tabla
+// Acciones de tabla: operaciones sobre filas.
 async function cambiarEstadoUsuarioAdmin(id, status) {
   var suspension = status === 'INACTIVO';
   var pregunta = suspension
@@ -4984,7 +4984,7 @@ async function eliminarFila(boton) {
   }
 }
 
-// Eliminación de productos
+// Eliminación de productos: baja del inventario.
 async function anularVentaAdmin(id) {
   var saleId = Number(id);
   if (!Number.isSafeInteger(saleId) || saleId <= 0) {
@@ -5216,7 +5216,7 @@ function configurarOrdenamientoTodasLasTablas() {
   });
 }
 
-// Respaldos
+// Respaldos: creación y restauración de copias.
 function formatearTamanoBackup(bytes) {
   var valor = Number(bytes) || 0;
   if (valor < 1024) return valor + ' B';
@@ -5471,7 +5471,7 @@ async function eliminarBackup(filename) {
     });
 }
 
-// Inicialización
+// Inicialización: eventos y carga inicial.
 document.addEventListener('DOMContentLoaded', function() {
   configurarMenuLateral();
   window.matchMedia('(max-width: 768px)').addEventListener('change', configurarMenuLateral);
