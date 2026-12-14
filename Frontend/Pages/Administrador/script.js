@@ -93,6 +93,118 @@ function irAVentasAdmin() {
   cambiarPestana('seccion-ventas', botonVentas);
 }
 
+function cambiarPeriodoReporte(valor) {
+  cargarReporteAdmin(valor);
+}
+
+var reporteActualAdmin = null;
+var solicitudReporteAdmin = 0;
+
+function cargarReporteAdmin(periodo) {
+  var solicitud = ++solicitudReporteAdmin;
+  fetch(API_BASE + '/api/admin/reports/sales?period=' + encodeURIComponent(periodo), {
+    headers: { 'Authorization': 'Bearer ' + sessionToken }
+  })
+    .then(function(response) {
+      return response.json().then(function(data) {
+        return { status: response.status, data: data };
+      });
+    })
+    .then(function(resultado) {
+      if (solicitud !== solicitudReporteAdmin) return;
+      if (resultado.status === 401) {
+        localStorage.removeItem('sessionToken');
+        sessionStorage.removeItem('sessionToken');
+        sessionStorage.removeItem('wiiu_usuario_activo');
+        window.location.replace('../Login.html');
+        return;
+      }
+      if (resultado.status >= 400 || !resultado.data.ok || !resultado.data.report) {
+        throw new Error(resultado.data.message || 'No se pudo cargar el reporte.');
+      }
+      reporteActualAdmin = resultado.data.report;
+      renderizarReportesAdmin(reporteActualAdmin);
+    })
+    .catch(function(error) {
+      if (solicitud !== solicitudReporteAdmin) return;
+      console.error('Error al cargar los reportes:', error);
+      mostrarToast('error', error.message || 'No se pudo cargar el reporte.');
+    });
+}
+
+async function descargarReporteExcelAdmin() {
+  if (!reporteActualAdmin || !Array.isArray(reporteActualAdmin.periodRows)) {
+    mostrarToast('error', 'Espera a que se cargue el reporte antes de descargarlo.');
+    return;
+  }
+  var reporte = reporteActualAdmin;
+  var campos = Array.from(
+    document.querySelectorAll('input[name="campoReporte"]:checked'),
+  ).map(function(control) {
+    return control.value;
+  });
+  if (!campos.length) {
+    mostrarToast('error', 'Selecciona al menos un dato para incluir en el Excel.');
+    return;
+  }
+
+  var boton = document.querySelector('.reportes-acciones button');
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = 'Generando Excel...';
+  }
+  try {
+    var response = await fetch(API_BASE + '/api/admin/reports/sales/export', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + sessionToken,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        period: reporte.period,
+        fields: campos
+      })
+    });
+    if (response.status === 401) {
+      localStorage.removeItem('sessionToken');
+      sessionStorage.removeItem('sessionToken');
+      sessionStorage.removeItem('wiiu_usuario_activo');
+      window.location.replace('../Login.html');
+      return;
+    }
+    if (!response.ok) {
+      var errorText = await response.text();
+      var errorData;
+      try {
+        errorData = errorText ? JSON.parse(errorText) : {};
+      } catch (parseError) {
+        throw new Error('El servidor devolvió una respuesta inesperada al generar el Excel.');
+      }
+      throw new Error(errorData.message || 'No se pudo generar el archivo Excel.');
+    }
+
+    var archivo = await response.blob();
+    var url = URL.createObjectURL(archivo);
+    var enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = 'reporte-' + reporte.period + '-' +
+      reporte.startDate + '-' + reporte.endDate + '.xlsx';
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    window.setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    mostrarToast('success', 'El reporte Excel se descargó correctamente.');
+  } catch (error) {
+    console.error('Error al descargar el reporte Excel:', error);
+    mostrarToast('error', error.message || 'No se pudo generar el archivo Excel.');
+  } finally {
+    if (boton) {
+      boton.disabled = false;
+      boton.textContent = 'Descargar Excel (.xlsx)';
+    }
+  }
+}
+
 function toggleMenuMovil() {
   var navegacion = document.getElementById('menuNavegacion');
   var botonHamburguesa = document.querySelector('.boton-hamburguesa');
@@ -2190,12 +2302,19 @@ function configurarAccionesGarantias() {
 
     var row = button.closest('tr');
     var selector = row.querySelector('.select-estado-garantia');
+    var descriptionInput = row.querySelector('.input-descripcion-garantia');
     var warrantyId = button.dataset.warrantyId;
     var nextStatus = selector.value;
+    var description = descriptionInput ? descriptionInput.value.trim() : '';
+    if (description.length < 3 || description.length > 500) {
+      mostrarToast('error', 'Escribe una descripción de entre 3 y 500 caracteres para el cambio de estado.');
+      if (descriptionInput) descriptionInput.focus();
+      return;
+    }
     button.disabled = true;
     selector.disabled = true;
 
-    cambiarEstadoGarantiaAdmin(button, Number(warrantyId), nextStatus)
+    cambiarEstadoGarantiaAdmin(button, Number(warrantyId), nextStatus, description)
       .finally(function() {
         selector.disabled = false;
         button.disabled = selector.value === selector.dataset.savedStatus;
@@ -2924,6 +3043,100 @@ function renderizarGraficoVentas(tendencia) {
   contenedor.appendChild(svg);
 }
 
+function renderizarReportesAdmin(reporte) {
+  var etiquetaPeriodo = {
+    weekly: 'Semanal',
+    fortnightly: 'Quincenal',
+    annual: 'Anual (año actual)'
+  }[reporte.period] || 'Ventas';
+  var ventasPeriodo = Math.max(0, Number(reporte.total) || 0);
+  var elementos = {
+    reporteVentasPeriodo: '$ ' + ventasPeriodo.toLocaleString('es-CO'),
+    reportePedidosPeriodo: String(Number(reporte.orderCount) || 0),
+    reportePromedioPedido: '$ ' + (
+      Number(reporte.averageOrder) || 0
+    ).toLocaleString('es-CO'),
+  };
+  Object.keys(elementos).forEach(function(id) {
+    var elemento = document.getElementById(id);
+    if (elemento) elemento.textContent = elementos[id];
+  });
+
+  var fechaInicio = new Date(String(reporte.startDate) + 'T00:00:00Z');
+  var fechaFin = new Date(String(reporte.endDate) + 'T00:00:00Z');
+  var ventasPorPeriodo = new Map((reporte.salesByPeriod || []).map(function(fila) {
+    return [String(fila.period), fila];
+  }));
+  var periodRows = [];
+  if (!Number.isNaN(fechaInicio.getTime()) && !Number.isNaN(fechaFin.getTime())) {
+    if (reporte.period === 'annual') {
+      var mesActual = new Date(Date.UTC(
+        fechaInicio.getUTCFullYear(),
+        fechaInicio.getUTCMonth(),
+        1,
+      ));
+      while (mesActual <= fechaFin) {
+        var claveMes = mesActual.toISOString().slice(0, 7);
+        var datoMes = ventasPorPeriodo.get(claveMes) || {};
+        periodRows.push({
+          label: new Intl.DateTimeFormat('es-CO', {
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC'
+          }).format(mesActual),
+          total: Number(datoMes.total) || 0,
+          orderCount: Number(datoMes.orderCount) || 0
+        });
+        mesActual.setUTCMonth(mesActual.getUTCMonth() + 1);
+      }
+    } else {
+      var diaActual = new Date(fechaInicio);
+      while (diaActual <= fechaFin) {
+        var claveDia = diaActual.toISOString().slice(0, 10);
+        var datoDia = ventasPorPeriodo.get(claveDia) || {};
+        periodRows.push({
+          label: claveDia,
+          total: Number(datoDia.total) || 0,
+          orderCount: Number(datoDia.orderCount) || 0
+        });
+        diaActual.setUTCDate(diaActual.getUTCDate() + 1);
+      }
+    }
+  }
+  reporte.periodRows = periodRows;
+  var periodoFechas = document.getElementById('reportePeriodoFechas');
+  if (periodoFechas) {
+    periodoFechas.textContent = 'Reporte ' + etiquetaPeriodo.toLowerCase() +
+      ' · ' + reporte.startDate + ' al ' + reporte.endDate;
+  }
+
+  var encabezadoFecha = document.getElementById('encabezadoFechaReporte');
+  if (encabezadoFecha) encabezadoFecha.textContent =
+    reporte.period === 'annual' ? 'Mes' : 'Fecha';
+
+  var tbodyVentas = document.getElementById('tablaReporteVentasBody');
+  if (tbodyVentas) {
+    tbodyVentas.innerHTML = periodRows.length
+      ? periodRows.map(function(fila) {
+        return '<tr><td>' + escaparHtmlAdmin(fila.label) + '</td><td>$ ' +
+          fila.total.toLocaleString('es-CO') + '</td></tr>';
+      }).join('')
+      : '<tr><td colspan="2" class="texto-vacio">No hay datos para el periodo seleccionado.</td></tr>';
+  }
+
+  var tbodyProductos = document.getElementById('tablaReporteProductosBody');
+  var productos = Array.isArray(reporte.topProducts) ? reporte.topProducts : [];
+  if (tbodyProductos) {
+    tbodyProductos.innerHTML = productos.length
+      ? productos.map(function(producto) {
+        return '<tr><td>' + escaparHtmlAdmin(producto.name) + '</td><td>' +
+          Number(producto.quantity || 0).toLocaleString('es-CO') + '</td><td>$ ' +
+          Number(producto.total || 0).toLocaleString('es-CO') + '</td></tr>';
+      }).join('')
+      : '<tr><td colspan="3" class="texto-vacio">Aún no hay productos vendidos.</td></tr>';
+  }
+}
+
 // Cargar datos del panel desde el backend
 var detalleVentaRequestId = 0;
 var detalleVentaActual = null;
@@ -3373,7 +3586,6 @@ function cargarDashboard() {
     if (el) el.textContent = data.summary.clientsCount || 0;
 
     renderizarGraficoVentas(data.salesTrend);
-
     // Productos más vendidos
     if (data.topProducts && data.topProducts.length > 0) {
       var contenedorTop = document.getElementById('contenedorTopProductos');
@@ -3544,6 +3756,9 @@ function cargarDashboard() {
             '<option value="SUSPENDIDA"' + (estadoActual === 'SUSPENDIDA' ? ' selected' : '') + '>Suspendida</option>' +
             '</select>'
           : '<span class="' + estadoClase + '">' + escaparHtmlAdmin(row.status) + '</span>';
+        var descripcionCambio = puedeCambiarEstado
+          ? '<textarea class="input-descripcion-garantia" rows="2" maxlength="500" aria-label="Descripción del cambio de estado de ' + escaparHtmlAdmin(row.id) + '" placeholder="Describe el motivo del cambio">' + escaparHtmlAdmin(row.statusDescription || '') + '</textarea>'
+          : escaparHtmlAdmin(row.statusDescription || '—');
         var accionCobertura = puedeCambiarEstado
           ? '<button type="button" class="boton-amarillo boton-guardar-garantia" data-warranty-id="' + rawId + '" disabled>Guardar</button>'
           : '<span aria-label="La garantía venció; no se puede cambiar su estado">—</span>';
@@ -3553,6 +3768,7 @@ function cargarDashboard() {
           '<td>' + escaparHtmlAdmin(String(row.buyDate).substring(0, 10)) + '</td>' +
           '<td>' + escaparHtmlAdmin(String(row.expDate).substring(0, 10)) + '</td>' +
           '<td>' + estadoCobertura + '</td>' +
+          '<td>' + descripcionCambio + '</td>' +
           '<td>' + accionCobertura + '</td>';
       });
     }
@@ -4527,7 +4743,7 @@ async function eliminarFilaDB(boton, recurso, id) {
   });
 }
 
-function cambiarEstadoGarantiaAdmin(boton, id, status) {
+function cambiarEstadoGarantiaAdmin(boton, id, status, description) {
   boton.disabled = true;
   return fetch(API_BASE + '/api/admin/garantias/' + encodeURIComponent(id) + '/estado', {
     method: 'PATCH',
@@ -4535,7 +4751,7 @@ function cambiarEstadoGarantiaAdmin(boton, id, status) {
       'Authorization': 'Bearer ' + sessionToken,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ status: status })
+    body: JSON.stringify({ status: status, description: description })
   })
     .then(function(response) {
       return response.text().then(function(text) {
@@ -4967,6 +5183,7 @@ document.addEventListener('DOMContentLoaded', function() {
   configurarAccionesSolicitudesGarantia();
   configurarAccionesGarantias();
   cargarDashboard();
+  cargarReporteAdmin('weekly');
   cargarNotificacionesAdmin();
   window.setInterval(cargarNotificacionesAdmin, 15000);
   document.addEventListener('visibilitychange', function() {
