@@ -31,13 +31,14 @@
           <img src="../../Assets/LogoSinFondo.png" alt="WiiU-Games">
         </a>
       </div>
-  <button class="boton-hamburguesa" type="button" aria-label="Abrir menú de navegación" aria-controls="menuNavegacion" aria-expanded="false" onclick="toggleMenuMovil()">
+  <button class="boton-hamburguesa" type="button" aria-label="Abrir menú de navegación" aria-controls="contenidoMenuLateral" aria-expanded="false" onclick="toggleMenuMovil()">
     <span></span>
     <span></span>
     <span></span>
   </button>
 </div>
 
+<div class="contenido-menu-lateral" id="contenidoMenuLateral">
 <nav class="navegacion" id="menuNavegacion">
         <button class="boton-menu activo" onclick="cambiarPestana('seccion-home', this)">
           <i class="fi fi-rr-home"></i>
@@ -115,6 +116,7 @@
           <a href="#" onclick="cerrarSesion(event)" class="enlace-rojo"><i class="fi fi-rr-sign-out-alt"></i> Cerrar Sesión</a>
         </div>
       </div>
+</div>
 
     </aside>
 
