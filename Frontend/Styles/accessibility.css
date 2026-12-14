@@ -2626,13 +2626,99 @@ body.a11y-mode-dark-mode .confirmacion-sesion-cancelar:hover {
 
 /* Texto grande: evita truncar contenido en tarjetas y datos de perfil. */
 body.a11y-mode-large-text .tarjeta-producto {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-auto-rows: max-content;
+  align-content: start;
   height: auto !important;
+}
+
+body.a11y-mode-large-text .tarjeta-producto .enlace-producto {
+  height: auto !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+}
+
+body.a11y-mode-large-text .tarjeta-producto .precio-actual,
+body.a11y-mode-large-text .tarjeta-producto .contenedor-acciones-producto {
+  flex-shrink: 0 !important;
+}
+
+body.a11y-mode-large-text .tarjeta-producto .precio-actual {
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+body.a11y-mode-large-text #gridProductos {
+  align-items: stretch;
+}
+
+body.a11y-mode-large-text #gridProductos .tarjeta-producto {
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+}
+
+body.a11y-mode-large-text #gridProductos .enlace-detalle-producto {
+  flex: 1 1 auto;
+}
+
+body.a11y-mode-large-text #gridProductos .acciones-compra-producto {
+  display: grid !important;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+  margin-top: auto !important;
+}
+
+body.a11y-mode-large-text #gridProductos .cantidad-producto,
+body.a11y-mode-large-text #gridProductos .btn-agregar-carrito {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  height: auto !important;
+  align-self: stretch;
+}
+
+body.a11y-mode-large-text #gridProductos .btn-agregar-carrito {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px !important;
+  text-align: center;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+
+body.a11y-mode-large-text #grid-productos {
+  align-items: stretch;
+}
+
+body.a11y-mode-large-text #grid-productos .tarjeta-producto {
+  display: flex !important;
+  flex-direction: column !important;
+  align-self: stretch;
+}
+
+body.a11y-mode-large-text #grid-productos .enlace-producto {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column;
+  min-width: 0;
+}
+
+body.a11y-mode-large-text #grid-productos .contenedor-acciones-producto {
+  margin-top: auto !important;
 }
 
 body.a11y-mode-large-text .titulo-producto,
 body.a11y-mode-large-text .descripcion-producto,
 body.a11y-mode-large-text .nombre-sugerencia {
   display: block !important;
+  height: auto !important;
   min-height: 0 !important;
   max-height: none !important;
   overflow: visible !important;
@@ -2856,8 +2942,45 @@ body.a11y-mode-large-text .detalle-pedido-tabla {
 
 /* Texto grande: permite que los contenedores administrativos crezcan sin ocultar contenido. */
 body.a11y-mode-large-text {
-  min-width: 320px;
+  min-width: 0;
   overflow-x: hidden;
+}
+
+html.a11y-text-resizing *,
+html.a11y-text-resizing *::before,
+html.a11y-text-resizing *::after {
+  transition: none !important;
+}
+
+body.a11y-mode-large-text .hero-slider {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
+body.a11y-mode-large-text .hero-slider .hero-slides {
+  height: auto !important;
+}
+
+body.a11y-mode-large-text .hero-slider .hero-slide.active {
+  position: relative !important;
+  inset: auto !important;
+  min-height: max(70vh, 450px) !important;
+}
+
+body.a11y-mode-large-text .hero-slider .hero-content {
+  height: auto !important;
+  min-height: max(70vh, 450px) !important;
+  padding-top: 48px !important;
+  padding-bottom: 48px !important;
+}
+
+body.a11y-mode-large-text .banner-fullwidth {
+  height: auto !important;
+  min-height: 400px !important;
+  max-height: none !important;
+  padding: 48px 20px !important;
+  box-sizing: border-box !important;
 }
 
 body.a11y-mode-large-text main,
@@ -2930,7 +3053,57 @@ body.a11y-mode-large-text .fila-tarjetas {
   overflow: visible !important;
 }
 
-/* Controles de carrito: conservan su tamaño sin heredar el texto grande. */
+@media (max-width: 768px) {
+  body.a11y-mode-large-text .panel-contenedor .contenido {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  body.a11y-mode-large-text .panel-contenedor .herramientas-superior {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  body.a11y-mode-large-text .panel-contenedor .caja-buscar {
+    width: min(250px, 100%);
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  body.a11y-mode-large-text .barra-inferior-footer {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  body.a11y-mode-large-text .metodos-pago {
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  body.a11y-mode-large-text .copyright {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 1024px) {
+  body.a11y-mode-large-text .seccion-carrito,
+  body.a11y-mode-large-text .contenedor-columnas,
+  body.a11y-mode-large-text .columna-productos,
+  body.a11y-mode-large-text .columna-resumen {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  body.a11y-mode-large-text .contenedor-columnas {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Permite que el texto grande ajuste el menú y los controles del carrito. */
 body.a11y-mode-large-text .botones-inferiores-izq,
 body.a11y-mode-large-text .grupo-btn-izq,
 body.a11y-mode-large-text .panel-descuento,
@@ -2939,6 +3112,31 @@ body.a11y-mode-large-text .celda-acciones {
   min-width: 0 !important;
   height: auto !important;
   overflow: visible !important;
+}
+
+body.a11y-mode-large-text .menu-lateral .boton-menu {
+  min-width: 0;
+  height: auto;
+}
+
+body.a11y-mode-large-text .menu-lateral .boton-menu > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+body.a11y-mode-large-text .seccion-carrito button.acordeon {
+  min-width: 0;
+  height: auto;
+  gap: 12px;
+}
+
+body.a11y-mode-large-text .seccion-carrito button.acordeon > p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 
 body.a11y-mode-large-text .btn-linea,
@@ -2964,6 +3162,31 @@ body.a11y-mode-large-text .flechitas button {
   transform: none !important;
 }
 
+body.a11y-mode-large-text .botones-inferiores-izq .btn-linea,
+body.a11y-mode-large-text .botones-inferiores-izq .btn-negro-secundario {
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  text-align: center;
+}
+
+body.a11y-mode-large-text .panel-descuento .input-descuento,
+body.a11y-mode-large-text .panel-descuento .btn-aplicar-descuento,
+body.a11y-mode-large-text .panel-descuento .btn-quitar-descuento {
+  box-sizing: border-box;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 48px !important;
+  height: auto !important;
+}
+
+body.a11y-mode-large-text .panel-descuento .btn-aplicar-descuento,
+body.a11y-mode-large-text .panel-descuento .btn-quitar-descuento {
+  padding: 8px 14px !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+
 body.a11y-mode-large-text .icono-accion {
   width: 34px !important;
   min-height: 34px !important;
@@ -2985,13 +3208,46 @@ body.a11y-mode-large-text .flechitas button {
   font-size: 0 !important;
 }
 
+@media (min-width: 1025px) {
+  body.a11y-mode-large-text .encabezados-productos,
+  body.a11y-mode-large-text .fila-producto {
+    grid-template-columns: minmax(0, 3fr) repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  body.a11y-mode-large-text .encabezados-productos > *,
+  body.a11y-mode-large-text .fila-producto > * {
+    min-width: 0 !important;
+  }
+
+  body.a11y-mode-large-text .enc-acciones,
+  body.a11y-mode-large-text .texto-producto {
+    overflow-wrap: anywhere !important;
+  }
+
+  body.a11y-mode-large-text .celda-item {
+    min-width: 0 !important;
+  }
+
+  body.a11y-mode-large-text .celda-precio,
+  body.a11y-mode-large-text .celda-subtotal {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+
 body.a11y-mode-large-text .cant-val,
-body.a11y-mode-large-text .celda-cantidad,
+body.a11y-mode-large-text .celda-cantidad {
+  font-size: inherit !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
 body.a11y-mode-large-text .celda-precio,
 body.a11y-mode-large-text .celda-subtotal {
   font-size: inherit !important;
   line-height: 1.2 !important;
-  white-space: nowrap !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
 }
 
 /* Mantiene legibles los estados de stock al combinar alto contraste con otros modos. */
@@ -3386,3 +3642,11 @@ body.a11y-mode-high-contrast .pagina-pago .icono-metodo i {
   color: #ffff00 !important;
 }
 
+/* El fondo del catálogo debe mantenerse neutro al combinar modo oscuro y escala de grises. */
+body.a11y-mode-dark-mode.a11y-mode-grayscale {
+  background-color: #111111 !important;
+}
+
+body.a11y-mode-dark-mode.a11y-mode-grayscale .contenedor-principal-catalogo {
+  background-color: #111111 !important;
+}

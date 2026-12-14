@@ -253,6 +253,14 @@ html[data-theme="dark"]:not(.a11y-mode-high-contrast) #terminos-panel .termino-i
   font-family: inherit;
   color: #1e293b;
 }
+.input-group textarea {
+  height: 180px;
+  min-height: 180px;
+  max-height: 180px;
+  resize: none;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
 
 .btn-enviar {
   background-color: var(--yellow, #f5c842);
@@ -278,6 +286,13 @@ html[data-theme="dark"]:not(.a11y-mode-high-contrast) #terminos-panel .termino-i
 }
 .info-card p {
   font-size: 13px; color: #334155; line-height: 1.6; margin: 0;
+}
+
+.whatsapp-contactos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .whatsapp-contactanos {

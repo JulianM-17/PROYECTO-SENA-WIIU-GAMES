@@ -4644,16 +4644,20 @@ async function cambiarEstadoProductoAdmin(id, status) {
   });
 }
 
-function cambiarEstadoResenaAdmin(id, status) {
+async function cambiarEstadoResenaAdmin(id, status) {
   if (!['ACTIVO', 'SUSPENDIDO'].includes(status)) {
     mostrarToast('error', 'El estado de la reseña no es válido.');
     return;
   }
 
-  var pregunta = status === 'SUSPENDIDO'
+  var suspension = status === 'SUSPENDIDO';
+  var pregunta = suspension
     ? '¿Suspender esta reseña? Dejará de mostrarse en la tienda y no contará en el promedio.'
     : '¿Reactivar esta reseña para que vuelva a mostrarse en la tienda?';
-  if (!confirm(pregunta)) return;
+  if (!(await window.mostrarConfirmacion(pregunta, {
+    titulo: suspension ? 'Suspender reseña' : 'Reactivar reseña',
+    textoConfirmar: suspension ? 'Sí, suspender' : 'Sí, reactivar'
+  }))) return;
 
   fetch(API_BASE + '/api/admin/resenas/' + encodeURIComponent(id) + '/estado', {
     method: 'PATCH',

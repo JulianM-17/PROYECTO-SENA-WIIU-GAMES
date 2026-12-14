@@ -1,4 +1,5 @@
 const EMPLOYEE_API = "http://localhost:3000/api/employee";
+const PRODUCTS_PER_POS_PAGE = 8;
 const employeeState = {
   branch: null,
   products: [],
@@ -9,6 +10,7 @@ const employeeState = {
 const cart = new Map();
 let tipoRegistroActual = "";
 let employeeSession = null;
+let currentPosPage = 1;
 
 try {
   employeeSession = JSON.parse(
@@ -381,12 +383,20 @@ let posPage = 1;
 function renderProductCards() {
   const container = document.getElementById("contenedorProductosPos");
   const products = getFilteredProducts();
+  const pageCount = Math.ceil(products.length / PRODUCTS_PER_POS_PAGE);
+  currentPosPage = Math.min(currentPosPage, Math.max(pageCount, 1));
   container.replaceChildren();
   container.classList.toggle("productos-pos-lista", products.length > 0);
 
+<<<<<<< Updated upstream
   const totalPages = Math.max(1, Math.ceil(products.length / POS_PAGE_SIZE));
   posPage = Math.min(Math.max(1, posPage), totalPages);
   renderPosPagination(products.length, totalPages);
+=======
+  const pagination = document.getElementById("paginacionProductosPos");
+  pagination.hidden = pageCount <= 1;
+  renderProductPagination(pagination, pageCount);
+>>>>>>> Stashed changes
 
   if (!products.length) {
     const message = document.createElement("p");
@@ -397,8 +407,17 @@ function renderProductCards() {
     return;
   }
 
+<<<<<<< Updated upstream
   const start = (posPage - 1) * POS_PAGE_SIZE;
   products.slice(start, start + POS_PAGE_SIZE).forEach((product) => {
+=======
+  const startIndex = (currentPosPage - 1) * PRODUCTS_PER_POS_PAGE;
+  const visibleProducts = products.slice(
+    startIndex,
+    startIndex + PRODUCTS_PER_POS_PAGE,
+  );
+  visibleProducts.forEach((product) => {
+>>>>>>> Stashed changes
     const card = document.createElement("article");
     card.className = "producto-pos-card";
 
@@ -425,6 +444,7 @@ function renderProductCards() {
   });
 }
 
+<<<<<<< Updated upstream
 // Muestra la primera, la última y las páginas cercanas a la actual; el resto se resume con "…".
 function getPosPageNumbers(totalPages) {
   const pages = [];
@@ -434,6 +454,58 @@ function getPosPageNumbers(totalPages) {
     } else if (pages[pages.length - 1] !== "…") {
       pages.push("…");
     }
+=======
+function renderProductPagination(pagination, pageCount) {
+  pagination.replaceChildren();
+  if (pageCount <= 1) return;
+
+  const pages = new Set([1, pageCount]);
+  for (
+    let page = Math.max(2, currentPosPage - 1);
+    page <= Math.min(pageCount - 1, currentPosPage + 1);
+    page += 1
+  ) {
+    pages.add(page);
+  }
+
+  let previousPage = 0;
+  [...pages].sort((a, b) => a - b).forEach((page) => {
+    if (page - previousPage > 1) {
+      const ellipsis = document.createElement("span");
+      ellipsis.className = "paginacion-pos-ellipsis";
+      ellipsis.textContent = "…";
+      pagination.appendChild(ellipsis);
+    }
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "boton-pagina-pos";
+    button.textContent = page;
+    button.setAttribute("aria-label", `Página ${page}`);
+    if (page === currentPosPage) {
+      button.classList.add("activa");
+      button.setAttribute("aria-current", "page");
+    } else {
+      button.addEventListener("click", () => {
+        currentPosPage = page;
+        renderProductCards();
+      });
+    }
+    pagination.appendChild(button);
+    previousPage = page;
+  });
+}
+
+function renderCatalog() {
+  const tbody = document.getElementById("tablaCatalogoBody");
+  tbody.replaceChildren();
+  if (!employeeState.products.length) {
+    const row = tbody.insertRow();
+    const cell = createCell("No hay productos registrados en esta sucursal.", "mensaje-vacio");
+    cell.colSpan = 6;
+    row.appendChild(cell);
+    return;
+>>>>>>> Stashed changes
   }
   return pages;
 }
@@ -930,12 +1002,20 @@ async function completarVenta() {
 }
 
 function filtrarProductosPos() {
+<<<<<<< Updated upstream
   posPage = 1;
+=======
+  currentPosPage = 1;
+>>>>>>> Stashed changes
   renderProductCards();
 }
 
 function filtrarCategoriaPos() {
+<<<<<<< Updated upstream
   posPage = 1;
+=======
+  currentPosPage = 1;
+>>>>>>> Stashed changes
   renderProductCards();
 }
 

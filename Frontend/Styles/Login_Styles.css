@@ -20,6 +20,10 @@
   --success-light: #ecfdf5;
 }
 
+.seccion-header-compartido--login {
+  --seccion-header-curve: var(--bg-page);
+}
+
 /* --- Estructura Contenedora (Fondo Claro Elegante) --- */
 .principal-login {
   background-color: var(--bg-page);

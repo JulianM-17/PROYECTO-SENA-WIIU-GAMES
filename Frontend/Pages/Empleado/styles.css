@@ -1155,6 +1155,49 @@ body.a11y-mode-dark-mode .btn-cancelar-modal {
   padding: 8px 0;
 }
 
+.paginacion-pos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: fit-content;
+  margin: 12px auto 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #f1f5f9;
+}
+
+.paginacion-pos[hidden] {
+  display: none;
+}
+
+.paginacion-pos .boton-pagina-pos {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #d5deeb;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #334155;
+  font: 600 16px "Poppins", sans-serif;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.paginacion-pos .boton-pagina-pos.activa {
+  border-color: #080f1e;
+  background: #080f1e;
+  color: #ffffff;
+  box-shadow: 0 8px 16px rgba(15, 23, 42, 0.2);
+}
+
+.paginacion-pos-ellipsis {
+  color: #64748b;
+  font-size: 16px;
+}
+
 .producto-pos-card {
   display: flex;
   flex-direction: column;
@@ -1410,6 +1453,22 @@ body.a11y-mode-dark-mode .producto-pos-card {
   border-color: #16223d;
 }
 
+body.a11y-mode-dark-mode .paginacion-pos {
+  background: #080f1e;
+}
+
+body.a11y-mode-dark-mode .paginacion-pos .boton-pagina-pos {
+  background: #0c1527;
+  border-color: #16223d;
+  color: #ffffff;
+}
+
+body.a11y-mode-dark-mode .paginacion-pos .boton-pagina-pos.activa {
+  background: #f5a623;
+  border-color: #f5a623;
+  color: #111827;
+}
+
 body.a11y-mode-dark-mode .producto-pos-card strong {
   color: #ffffff;
 }
@@ -1434,6 +1493,7 @@ html[data-theme="dark"] .barra-superior,
 html[data-theme="dark"] .caja-blanca,
 html[data-theme="dark"] .tarjeta-orden-caja,
 html[data-theme="dark"] .producto-pos-card,
+html[data-theme="dark"] .paginacion-pos,
 html[data-theme="dark"] .modal-empleado,
 html[data-theme="dark"] .cuerpo-modal-empleado {
   background: #0e1834;
@@ -1447,6 +1507,7 @@ html[data-theme="dark"] .seccion-vista {
   color: #f8fafc;
 }
 
+<<<<<<< Updated upstream
 /* Tablero de recepción de taller */
 .barra-tablero-taller {
   display: flex;
@@ -1746,6 +1807,18 @@ html[data-theme="dark"] .cabecera-columna-taller p {
   .columna-taller {
     transition: none;
   }
+=======
+html[data-theme="dark"] .paginacion-pos .boton-pagina-pos {
+  background: #0e1834;
+  border-color: #1a2c5b;
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .paginacion-pos .boton-pagina-pos.activa {
+  background: #f5a623;
+  border-color: #f5a623;
+  color: #111827;
+>>>>>>> Stashed changes
 }
 
 @media (max-width: 600px) {

@@ -14,6 +14,7 @@
   let isMenuOpen = false;
   const largeTextElements = new Map();
   let largeTextObserver = null;
+  let largeTextResizeTimer = null;
   let largeTextScale = loadLargeTextScale();
   let confirmationDialogCount = 0;
 
@@ -230,26 +231,34 @@
     const elements = [
       ...(root instanceof HTMLElement ? [root] : []),
       ...root.querySelectorAll("*"),
-    ].filter(
-      (element) =>
-        element instanceof HTMLElement &&
+    ].filter((element) => {
+      if (!(element instanceof HTMLElement)) return false;
+
+      const scalableControlText = element.matches(
+        ".botones-inferiores-izq .btn-linea, .botones-inferiores-izq .btn-negro-secundario, .menu-lateral .boton-menu > span, .seccion-carrito button.acordeon > p, .panel-descuento .input-descuento, .panel-descuento .btn-aplicar-descuento, .panel-descuento .btn-quitar-descuento, #gridProductos .btn-agregar-carrito",
+      );
+      const excludedButtonSelector =
+        ".boton-amarillo, .btn-linea, .btn-negro, .btn-negro-secundario, .btn-pago-amarillo, .btn-pago-naranja, .btn-pago-blanco, .btn-aplicar-descuento, .btn-quitar-descuento";
+
+      return (
         !element.closest("#a11y-trigger-btn") &&
         !element.closest("#a11y-menu") &&
-        !element.closest("button, input, select, textarea") &&
-        !element.matches("button, input, select, textarea") &&
-        !element.closest(
+        (!element.closest("button, input, select, textarea") ||
+          scalableControlText) &&
+        (!element.matches("button, input, select, textarea") ||
+          scalableControlText) &&
+        (!element.closest(
           ".celda-cantidad-wrapper, .celda-acciones, .botones-inferiores-izq, .grupo-btn-izq, .panel-descuento",
-        ) &&
-        !element.matches(
-          ".boton-amarillo, .btn-linea, .btn-negro, .btn-negro-secundario, .btn-pago-amarillo, .btn-pago-naranja, .btn-pago-blanco, .btn-aplicar-descuento, .btn-quitar-descuento",
-        ) &&
-        !element.closest(
-          ".boton-amarillo, .btn-linea, .btn-negro, .btn-negro-secundario, .btn-pago-amarillo, .btn-pago-naranja, .btn-pago-blanco, .btn-aplicar-descuento, .btn-quitar-descuento",
-        ) &&
+        ) ||
+          scalableControlText) &&
+        (!element.matches(excludedButtonSelector) || scalableControlText) &&
+        (!element.closest(excludedButtonSelector) || scalableControlText) &&
         !element.matches("script, style, noscript, template") &&
-        hasDirectText(element) &&
-        !largeTextElements.has(element),
-    );
+        (hasDirectText(element) ||
+          element.matches(".panel-descuento .input-descuento")) &&
+        !largeTextElements.has(element)
+      );
+    });
     const snapshots = elements.map((element) => ({
       element,
       fontSize: Number.parseFloat(window.getComputedStyle(element).fontSize),
@@ -260,13 +269,7 @@
     snapshots.forEach(
       ({ element, fontSize, inlineFontSize, inlinePriority }) => {
         if (!Number.isFinite(fontSize)) return;
-        const tagName = element.tagName.toLowerCase();
-        const isHeading = /^h[1-6]$/.test(tagName);
-        const maximumFontSize = isHeading ? 48 : 36;
-        const scaledFontSize = Math.min(
-          fontSize * (largeTextScale / 100),
-          maximumFontSize,
-        );
+        const scaledFontSize = fontSize * (largeTextScale / 100);
         largeTextElements.set(element, {
           baseFontSize: fontSize,
           inlineFontSize,
@@ -301,12 +304,7 @@
 
   function applyLargeTextScale() {
     largeTextElements.forEach(({ baseFontSize }, element) => {
-      const isHeading = /^h[1-6]$/i.test(element.tagName);
-      const maximumFontSize = isHeading ? 48 : 36;
-      const scaledFontSize = Math.min(
-        baseFontSize * (largeTextScale / 100),
-        maximumFontSize,
-      );
+      const scaledFontSize = baseFontSize * (largeTextScale / 100);
       element.style.setProperty(
         "font-size",
         `${scaledFontSize}px`,
@@ -366,6 +364,22 @@
     largeTextObserver?.disconnect();
     largeTextObserver = null;
     restoreTextIn(document.body);
+  }
+
+  function refreshLargeTextAfterResize() {
+    if (!preferences["large-text"]) return;
+    window.clearTimeout(largeTextResizeTimer);
+    largeTextResizeTimer = window.setTimeout(() => {
+      if (!preferences["large-text"]) return;
+      document.documentElement.classList.add("a11y-text-resizing");
+      restoreTextIn(document.body);
+      applyLargeText(true);
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          document.documentElement.classList.remove("a11y-text-resizing");
+        });
+      });
+    }, 100);
   }
 
   function resetPreferences() {
@@ -599,6 +613,7 @@
     applyPreferences();
     setupMobileMenu();
     setupSessionHeader();
+    window.addEventListener("resize", refreshLargeTextAfterResize);
 
     // Ocultar burbuja del carrito si no tiene productos
     document.querySelectorAll(".burbuja-carrito").forEach((burbuja) => {
