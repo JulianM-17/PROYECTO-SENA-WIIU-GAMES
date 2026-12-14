@@ -31,9 +31,7 @@ body {
   background-color: var(--bg);
 }
 
-/* =====================================================
-   SECCIÓN HEADER DE PÁGINA
-   ===================================================== */
+/* Sección header de página */
 .seccion-header {
   background: linear-gradient(135deg, var(--dark-blue) 0%, #0c1e40 60%, #0a1628 100%);
   padding: 52px 0;
@@ -127,9 +125,7 @@ body {
 }
 
 
-/* =====================================================
-   FORMULARIO + INFORMACIÓN
-   ===================================================== */
+/* Formulario + información */
 .formulario-cita {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -237,7 +233,9 @@ body {
 }
 
 .campo textarea {
-  min-height: 120px;
+  height: 180px;
+  min-height: 180px;
+  max-height: 180px;
   padding: 13px 16px;
   border: 1.5px solid var(--border);
   border-radius: 10px;
@@ -248,7 +246,8 @@ body {
   box-sizing: border-box;
   background: var(--white);
   color: var(--text-main);
-  resize: vertical;
+  resize: none;
+  overflow-y: auto;
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
   outline: none;
 }
@@ -282,9 +281,7 @@ body {
   transform: translateY(-1px);
 }
 
-/* =====================================================
-   INFORMACIÓN DE CONTACTO (Aside)
-   ===================================================== */
+/* Información de contacto (Aside) */
 .informacion-contacto {
   display: flex;
   flex-direction: column;
@@ -322,9 +319,7 @@ body {
   font-size: 13px;
 }
 
-/* =====================================================
-   ESTADOS DE VALIDACIÓN Y MENSAJES
-   ===================================================== */
+/* Estados de validación y mensajes */
 .campo select {
   padding: 13px 16px;
   border: 1.5px solid var(--border);
@@ -476,9 +471,7 @@ body {
   to { transform: translateY(0); opacity: 1; }
 }
 
-/* =====================================================
-   RESPONSIVE
-   ===================================================== */
+/* Responsive */
 @media (max-width: 992px) {
   .formulario-cita {
     grid-template-columns: 1fr;

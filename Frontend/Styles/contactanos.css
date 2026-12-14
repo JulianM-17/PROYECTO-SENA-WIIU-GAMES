@@ -214,8 +214,15 @@ html[data-theme="dark"]:not(.a11y-mode-high-contrast) #terminos-panel .termino-i
   border-color: rgba(245, 200, 66, 0.7);
 }
 
-.formulario-contacto {
+.columna-principal-contacto {
   flex: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.formulario-contacto {
   background: white;
   color: #1e293b;
   padding: 30px;
@@ -246,6 +253,14 @@ html[data-theme="dark"]:not(.a11y-mode-high-contrast) #terminos-panel .termino-i
   font-family: inherit;
   color: #1e293b;
 }
+.input-group textarea {
+  height: 180px;
+  min-height: 180px;
+  max-height: 180px;
+  resize: none;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
 
 .btn-enviar {
   background-color: var(--yellow, #f5c842);
@@ -271,6 +286,13 @@ html[data-theme="dark"]:not(.a11y-mode-high-contrast) #terminos-panel .termino-i
 }
 .info-card p {
   font-size: 13px; color: #334155; line-height: 1.6; margin: 0;
+}
+
+.whatsapp-contactos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .whatsapp-contactanos {
@@ -314,6 +336,91 @@ html[data-theme="dark"]:not(.a11y-mode-high-contrast) #terminos-panel .termino-i
 
 .whatsapp-icono path:last-child {
   fill: #ffffff;
+}
+
+/* Mapa de ubicación */
+/* Ocupa el espacio libre bajo el formulario, al lado de las tarjetas. */
+.mapa-contacto {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 280px;
+}
+
+.mapa-contacto-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mapa-contacto-cabecera h3 {
+  color: #1e293b;
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.btn-como-llegar {
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #f5c842;
+  color: #080f20;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-como-llegar:hover {
+  background: #e8b830;
+}
+
+.btn-como-llegar:focus-visible {
+  outline: 3px solid #080f20;
+  outline-offset: 2px;
+}
+
+.mapa-contacto-marco {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #e2e8f2;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.mapa-contacto-marco iframe {
+  display: block;
+  width: 100%;
+  min-height: 240px;
+  flex: 1;
+  border: 0;
+}
+
+html[data-theme="dark"]:not(.a11y-mode-high-contrast) #contacto-panel .mapa-contacto-cabecera h3,
+body.a11y-mode-dark-mode #contacto-panel .mapa-contacto-cabecera h3 {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"]:not(.a11y-mode-high-contrast) #contacto-panel .mapa-contacto-marco,
+body.a11y-mode-dark-mode #contacto-panel .mapa-contacto-marco {
+  background: #132247;
+  border: 1px solid #263b68;
+}
+
+body.a11y-mode-high-contrast #contacto-panel .mapa-contacto-cabecera h3 {
+  color: #ffff00 !important;
+}
+
+body.a11y-mode-high-contrast #contacto-panel .mapa-contacto-marco {
+  border: 1.5px solid #ffff00 !important;
+}
+
+body.a11y-mode-high-contrast #contacto-panel .btn-como-llegar {
+  background: #ffff00 !important;
+  color: #000000 !important;
 }
 
 .badge-correo {
@@ -574,6 +681,7 @@ body.a11y-mode-high-contrast #terminos-panel .btn-cerrar {
 
 @media (max-width: 700px) {
   #contacto-panel .panel-body { flex-direction: column; padding: 20px; }
+  .mapa-contacto-marco iframe { min-height: 260px; }
   #contacto-panel { width: 100%; }
   #terminos-panel .panel-body { padding: 20px; }
   #terminos-panel { width: 100%; }

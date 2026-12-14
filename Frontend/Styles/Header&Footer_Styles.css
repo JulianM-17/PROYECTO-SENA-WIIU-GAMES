@@ -134,9 +134,7 @@
   }
 }
 
-/* =====================================================
-   NAVBAR PRINCIPAL
-   ===================================================== */
+/* Navbar principal */
 .menu-principal {
   background: linear-gradient(135deg, #080f20 0%, #0a1628 60%, #0c1a35 100%);
   padding: 14px 40px;
@@ -457,9 +455,11 @@
     padding: 72px 18px 24px;
     display: flex;
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
     justify-content: flex-start;
     gap: 24px;
+    overflow-x: hidden;
     overflow-y: auto;
     background: var(--DarkBlue);
     box-shadow: 8px 0 24px rgba(0, 0, 0, 0.2);
@@ -532,8 +532,12 @@
   .menu-principal .barra-superior {
     display: flex;
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
+    justify-content: flex-start;
     gap: 14px;
+    width: 100%;
+    min-width: 0;
     padding: 18px 4px 0;
     border-top: 1px solid rgba(255, 255, 255, 0.25);
     border-bottom: 0;
@@ -542,9 +546,31 @@
   }
 
   .menu-principal .seccion-horario,
+  .menu-principal .seccion-direccion,
+  .menu-principal .seccion-contacto {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 0 auto;
+    overflow-wrap: anywhere;
+  }
+
+  .menu-principal .seccion-horario,
   .menu-principal .seccion-direccion {
     text-align: left;
     line-height: 1.7;
+  }
+
+  .menu-principal .seccion-direccion {
+    position: static;
+    inset: auto;
+    flex-basis: auto;
+    order: 1;
+    transform: none;
+  }
+
+  .menu-principal .seccion-contacto {
+    order: 2;
   }
 
   .menu-principal .seccion-direccion .link-contacto {
@@ -720,9 +746,7 @@ html[data-theme="light"] .separador-perfil-cliente {
   background: #e2e8f0;
 }
 
-/* =====================================================
-   FOOTER
-   ===================================================== */
+/* Footer */
 .sitio-footer {
   background: linear-gradient(180deg, #0c1a35 0%, #080e1d 60%, #050b18 100%);
   color: var(--white);
@@ -1018,9 +1042,7 @@ html[data-theme="light"] .separador-perfil-cliente {
   }
 }
 
-/* =====================================================
-   MIGAS DE PAN (BREADCRUMBS) GLOBALES
-   ===================================================== */
+/* Migas de pan (breadcrumbs) globales */
 .breadcrumb {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.5);
@@ -1057,4 +1079,92 @@ html[data-theme="light"] .separador-perfil-cliente {
 .breadcrumb .activo {
   color: var(--yellow, #f5c842);
   font-weight: 600;
+}
+
+.seccion-header-compartido {
+  position: relative;
+  overflow: hidden;
+  padding: 52px 0;
+  line-height: 1.5;
+  background: linear-gradient(135deg, #080f20 0%, #0c1e40 60%, #0a1628 100%);
+}
+
+.seccion-header-compartido::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--yellow), transparent);
+  content: "";
+}
+
+.seccion-header-compartido::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 32px;
+  background: var(--seccion-header-curve, #f1f4f9);
+  clip-path: ellipse(55% 100% at 50% 100%);
+  content: "";
+}
+
+.seccion-header-compartido--oscuro {
+  --seccion-header-curve: #070d15;
+}
+
+.seccion-header-compartido .seccion-container {
+  display: flex;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 28px;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  background: transparent;
+}
+
+.seccion-header-compartido .breadcrumb {
+  display: flex;
+  margin-bottom: 8px;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.seccion-header-compartido .breadcrumb a {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.seccion-header-compartido .breadcrumb .breadcrumb-separator {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.seccion-header-compartido .breadcrumb .activo {
+  color: var(--yellow);
+}
+
+.seccion-header-compartido .title-seccion {
+  margin: 0;
+  color: #ffffff;
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.4);
+}
+
+@media (max-width: 480px) {
+  .seccion-header-compartido {
+    padding: 36px 0;
+  }
+
+  .seccion-header-compartido .seccion-container {
+    padding: 0 16px;
+  }
+
+  .seccion-header-compartido .title-seccion {
+    font-size: 32px;
+  }
 }

@@ -1,7 +1,5 @@
-/* =====================================================
-   CARRITO DE COMPRAS — WiiU Games
-   Rediseño Premium
-   ===================================================== */
+/* Carrito de compras — WiiU Games
+   Rediseño Premium */
 
 :root {
   --yellow: #f5c842;
@@ -35,9 +33,7 @@ body {
   color: var(--text-main);
 }
 
-/* =====================================================
-   SECCIÓN CARRITO PRINCIPAL
-   ===================================================== */
+/* Sección carrito principal */
 .seccion-carrito {
   max-width: 1400px;
   margin: 40px auto 80px;
@@ -85,9 +81,7 @@ body {
   align-items: start;
 }
 
-/* =====================================================
-   COLUMNA IZQUIERDA: PRODUCTOS
-   ===================================================== */
+/* Columna izquierda: productos */
 .columna-productos {
   display: flex;
   flex-direction: column;
@@ -445,9 +439,7 @@ body {
   }
 }
 
-/* =====================================================
-   COLUMNA DERECHA: RESUMEN DEL PEDIDO
-   ===================================================== */
+/* Columna derecha: resumen del pedido */
 .columna-resumen {
   background: linear-gradient(160deg, #0a1628 0%, #0d1f3c 100%);
   border-radius: 20px;
@@ -747,9 +739,7 @@ button.acordeon.abierto i {
   text-decoration: underline;
 }
 
-/* =====================================================
-   SECCIÓN BENEFICIOS INFERIOR
-   ===================================================== */
+/* Sección beneficios inferior */
 .seccion-beneficios {
   display: flex;
   justify-content: space-around;
@@ -795,9 +785,7 @@ button.acordeon.abierto i {
   line-height: 1.6;
 }
 
-/* =====================================================
-   ADAPTABILIDAD RESPONSIVE
-   ===================================================== */
+/* Adaptabilidad responsive */
 @media (max-width: 1024px) {
   .contenedor-columnas {
     grid-template-columns: 1fr;

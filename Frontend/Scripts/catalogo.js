@@ -245,6 +245,17 @@ function configurarFiltros() {
   });
 
   listaCategorias?.addEventListener('click', event => {
+    const botonQuitar = event.target.closest('.btn-quitar-categoria');
+    if (botonQuitar) {
+      const opcion = botonQuitar.closest('li');
+      if (!opcion?.classList.contains('activo')) return;
+
+      filtrosCatalogo.categoria = '';
+      opcion.classList.remove('activo');
+      reiniciarPaginaYRenderizar();
+      return;
+    }
+
     const opcion = event.target.closest('li');
     if (!opcion || !listaCategorias.contains(opcion)) return;
 
@@ -906,6 +917,7 @@ async function cargarCategorias() {
       return `
         <li data-categoria="${escapeHtml(catNorm)}" class="${estaActiva ? 'activo' : ''}">
           <span>${escapeHtml(cat.nombre_cat)}</span>
+          <button class="btn-quitar-categoria" type="button" aria-label="Quitar filtro de esta categoría">&times;</button>
         </li>
       `;
     }).join('');

@@ -1,4 +1,5 @@
 const EMPLOYEE_API = "http://localhost:3000/api/employee";
+const PRODUCTS_PER_POS_PAGE = 8;
 const employeeState = {
   branch: null,
   products: [],
@@ -9,6 +10,7 @@ const employeeState = {
 const cart = new Map();
 let tipoRegistroActual = "";
 let employeeSession = null;
+let currentPosPage = 1;
 
 try {
   employeeSession = JSON.parse(
@@ -120,6 +122,16 @@ function initializeEmployeePanel() {
     });
 
   document
+    .getElementById("paginacionPos")
+    .addEventListener("click", (event) => {
+      const button = event.target.closest("[data-pos-page]");
+      if (!button || button.disabled) return;
+      posPage = Number(button.dataset.posPage);
+      renderProductCards();
+      document.querySelector(".barra-buscar-pos").scrollIntoView({ block: "nearest" });
+    });
+
+  document
     .getElementById("posItemsContainer")
     .addEventListener("change", (event) => {
       const input = event.target.closest("[data-cart-quantity]");
@@ -136,9 +148,7 @@ function initializeEmployeePanel() {
       renderCart();
     });
 
-  document
-    .getElementById("tablaTallerBody")
-    .addEventListener("click", updateWorkshopStatus);
+  configurarTableroTaller();
 
   document
     .getElementById("tablaGarantiasBody")
@@ -307,7 +317,6 @@ async function cargarDatosPanel() {
 
     renderCategoryOptions();
     renderProductCards();
-    renderCatalog();
     renderClients();
     renderWarranties();
     renderWorkshopOrders();
@@ -368,11 +377,26 @@ function getFilteredProducts() {
   });
 }
 
+const POS_PAGE_SIZE = 12;
+let posPage = 1;
+
 function renderProductCards() {
   const container = document.getElementById("contenedorProductosPos");
   const products = getFilteredProducts();
+  const pageCount = Math.ceil(products.length / PRODUCTS_PER_POS_PAGE);
+  currentPosPage = Math.min(currentPosPage, Math.max(pageCount, 1));
   container.replaceChildren();
   container.classList.toggle("productos-pos-lista", products.length > 0);
+
+<<<<<<< Updated upstream
+  const totalPages = Math.max(1, Math.ceil(products.length / POS_PAGE_SIZE));
+  posPage = Math.min(Math.max(1, posPage), totalPages);
+  renderPosPagination(products.length, totalPages);
+=======
+  const pagination = document.getElementById("paginacionProductosPos");
+  pagination.hidden = pageCount <= 1;
+  renderProductPagination(pagination, pageCount);
+>>>>>>> Stashed changes
 
   if (!products.length) {
     const message = document.createElement("p");
@@ -383,14 +407,27 @@ function renderProductCards() {
     return;
   }
 
-  products.forEach((product) => {
+<<<<<<< Updated upstream
+  const start = (posPage - 1) * POS_PAGE_SIZE;
+  products.slice(start, start + POS_PAGE_SIZE).forEach((product) => {
+=======
+  const startIndex = (currentPosPage - 1) * PRODUCTS_PER_POS_PAGE;
+  const visibleProducts = products.slice(
+    startIndex,
+    startIndex + PRODUCTS_PER_POS_PAGE,
+  );
+  visibleProducts.forEach((product) => {
+>>>>>>> Stashed changes
     const card = document.createElement("article");
     card.className = "producto-pos-card";
 
     const name = document.createElement("strong");
     name.textContent = product.name;
+    name.title = product.name;
     const category = document.createElement("small");
-    category.textContent = `${product.category} · ${product.sku}`;
+    category.className = "producto-pos-categoria";
+    category.textContent = `${product.sku} · ${product.category}`;
+    category.title = category.textContent;
     const price = document.createElement("span");
     price.className = "producto-pos-precio";
     price.textContent = formatCurrency(product.price);
@@ -407,6 +444,58 @@ function renderProductCards() {
   });
 }
 
+<<<<<<< Updated upstream
+// Muestra la primera, la última y las páginas cercanas a la actual; el resto se resume con "…".
+function getPosPageNumbers(totalPages) {
+  const pages = [];
+  for (let page = 1; page <= totalPages; page++) {
+    if (page === 1 || page === totalPages || Math.abs(page - posPage) <= 1) {
+      pages.push(page);
+    } else if (pages[pages.length - 1] !== "…") {
+      pages.push("…");
+    }
+=======
+function renderProductPagination(pagination, pageCount) {
+  pagination.replaceChildren();
+  if (pageCount <= 1) return;
+
+  const pages = new Set([1, pageCount]);
+  for (
+    let page = Math.max(2, currentPosPage - 1);
+    page <= Math.min(pageCount - 1, currentPosPage + 1);
+    page += 1
+  ) {
+    pages.add(page);
+  }
+
+  let previousPage = 0;
+  [...pages].sort((a, b) => a - b).forEach((page) => {
+    if (page - previousPage > 1) {
+      const ellipsis = document.createElement("span");
+      ellipsis.className = "paginacion-pos-ellipsis";
+      ellipsis.textContent = "…";
+      pagination.appendChild(ellipsis);
+    }
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "boton-pagina-pos";
+    button.textContent = page;
+    button.setAttribute("aria-label", `Página ${page}`);
+    if (page === currentPosPage) {
+      button.classList.add("activa");
+      button.setAttribute("aria-current", "page");
+    } else {
+      button.addEventListener("click", () => {
+        currentPosPage = page;
+        renderProductCards();
+      });
+    }
+    pagination.appendChild(button);
+    previousPage = page;
+  });
+}
+
 function renderCatalog() {
   const tbody = document.getElementById("tablaCatalogoBody");
   tbody.replaceChildren();
@@ -416,22 +505,62 @@ function renderCatalog() {
     cell.colSpan = 6;
     row.appendChild(cell);
     return;
+>>>>>>> Stashed changes
   }
+  return pages;
+}
 
-  employeeState.products.forEach((product) => {
-    const row = tbody.insertRow();
-    row.append(
-      createCell(product.name),
-      createCell(product.sku),
-      createCell(product.category),
-      createCell(formatCurrency(product.price)),
-      createCell(String(product.stock)),
-      createStatusCell(
-        Number(product.stock) > 0 ? "Disponible" : "No disponible",
-        Number(product.stock) > 0 ? "verde" : "rojo",
-      ),
-    );
+function renderPosPagination(totalProducts, totalPages) {
+  const nav = document.getElementById("paginacionPos");
+  nav.replaceChildren();
+  nav.hidden = totalPages <= 1;
+  if (nav.hidden) return;
+
+  const createButton = (label, page, options = {}) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.dataset.posPage = page;
+    button.disabled = Boolean(options.disabled);
+    if (options.current) {
+      button.className = "actual";
+      button.setAttribute("aria-current", "page");
+    }
+    if (options.ariaLabel) button.setAttribute("aria-label", options.ariaLabel);
+    return button;
+  };
+
+  const start = (posPage - 1) * POS_PAGE_SIZE + 1;
+  const end = Math.min(posPage * POS_PAGE_SIZE, totalProducts);
+  const summary = document.createElement("span");
+  summary.className = "resumen-paginacion-pos";
+  summary.textContent = `${start}–${end} de ${totalProducts} productos`;
+
+  const controls = document.createElement("div");
+  controls.className = "controles-paginacion-pos";
+  controls.appendChild(
+    createButton("‹", posPage - 1, { disabled: posPage === 1, ariaLabel: "Página anterior" }),
+  );
+  getPosPageNumbers(totalPages).forEach((page) => {
+    if (page === "…") {
+      const gap = document.createElement("span");
+      gap.className = "salto-paginacion-pos";
+      gap.textContent = "…";
+      controls.appendChild(gap);
+    } else {
+      controls.appendChild(
+        createButton(String(page), page, {
+          current: page === posPage,
+          ariaLabel: `Página ${page}`,
+        }),
+      );
+    }
   });
+  controls.appendChild(
+    createButton("›", posPage + 1, { disabled: posPage === totalPages, ariaLabel: "Página siguiente" }),
+  );
+
+  nav.append(summary, controls);
 }
 
 function renderClients() {
@@ -440,7 +569,7 @@ function renderClients() {
   if (!employeeState.clients.length) {
     const row = tbody.insertRow();
     const cell = createCell("No hay clientes registrados.", "mensaje-vacio");
-    cell.colSpan = 5;
+    cell.colSpan = 4;
     row.appendChild(cell);
     return;
   }
@@ -452,7 +581,6 @@ function renderClients() {
       createCell(client.phone),
       createCell(client.email),
       createCell(formatCurrency(client.totalSpent)),
-      createCell(client.level),
     );
   });
 }
@@ -514,50 +642,240 @@ function renderWarranties() {
   });
 }
 
-function renderWorkshopOrders() {
-  const tbody = document.getElementById("tablaTallerBody");
-  tbody.replaceChildren();
-  if (!employeeState.workshopOrders.length) {
-    const row = tbody.insertRow();
-    const cell = createCell("No hay órdenes de taller asignadas.", "mensaje-vacio");
-    cell.colSpan = 7;
-    row.appendChild(cell);
-    return;
-  }
+// "limited": columnas que solo crecen con el tiempo; muestran las más recientes.
+const WORKSHOP_COLUMNS = [
+  { status: "Pendiente", description: "Equipos recibidos, esperando al técnico", tone: "naranja" },
+  { status: "En proceso", description: "El técnico está trabajando en ellos", tone: "azul" },
+  { status: "Completado", description: "Listos para entregar al cliente", tone: "verde", limited: true },
+  { status: "Cancelado", description: "Órdenes que no siguieron", tone: "rojo", limited: true },
+];
+const WORKSHOP_COLUMN_LIMIT = 10;
+const expandedWorkshopColumns = new Set();
 
-  employeeState.workshopOrders.forEach((order) => {
-    const row = tbody.insertRow();
-    row.append(
-      createCell(order.ticket),
-      createCell(order.equipment),
-      createCell(order.defect),
-      createCell(order.client),
-      createCell(formatCurrency(order.cost)),
-      createStatusCell(
-        order.status,
-        order.status === "Completado"
-          ? "verde"
-          : order.status === "Cancelado"
-            ? "rojo"
-            : "naranja",
-      ),
-    );
-    const action = document.createElement("td");
-    if (order.status === "Completado" || order.status === "Cancelado") {
-      action.textContent = "Sin acciones";
-    } else {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "boton-tabla";
-      button.dataset[order.source === "appointment" ? "appointmentId" : "serviceId"] =
-        order.id;
-      button.dataset.nextStatus =
-        order.status === "Pendiente" ? "EN PROCESO" : "COMPLETO";
-      button.textContent =
-        order.status === "Pendiente" ? "Iniciar" : "Marcar listo";
-      action.appendChild(button);
+// Cada estado solo puede avanzar al siguiente, igual que valida el servidor.
+const WORKSHOP_FLOW = {
+  Pendiente: { next: "En proceso", apiStatus: "EN PROCESO", action: "Iniciar reparación" },
+  "En proceso": { next: "Completado", apiStatus: "COMPLETO", action: "Marcar como listo" },
+};
+
+let draggedWorkshopOrder = null;
+
+function getWorkshopOrderKey(order) {
+  return `${order.source}-${order.id}`;
+}
+
+function findWorkshopOrder(key) {
+  return employeeState.workshopOrders.find(
+    (order) => getWorkshopOrderKey(order) === key,
+  );
+}
+
+function getWorkshopSearch() {
+  return document.getElementById("buscadorTaller").value
+    .trim()
+    .toLocaleLowerCase("es");
+}
+
+function matchesWorkshopSearch(order, search) {
+  if (!search) return true;
+  return [order.ticket, order.client, order.equipment, order.defect, order.serviceType]
+    .join(" ")
+    .toLocaleLowerCase("es")
+    .includes(search);
+}
+
+function renderWorkshopOrders() {
+  const board = document.getElementById("tableroTaller");
+  const search = getWorkshopSearch();
+
+  // Al recargar datos, cada columna conserva su posición de scroll.
+  const scrollByStatus = {};
+  board.querySelectorAll(".columna-taller").forEach((column) => {
+    scrollByStatus[column.dataset.status] =
+      column.querySelector(".lista-taller")?.scrollTop || 0;
+  });
+  board.replaceChildren();
+
+  const sortedOrders = [...employeeState.workshopOrders].sort(
+    (a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0),
+  );
+
+  WORKSHOP_COLUMNS.forEach((column) => {
+    const columnOrders = sortedOrders.filter((order) => order.status === column.status);
+    const orders = columnOrders.filter((order) => matchesWorkshopSearch(order, search));
+    const isLimited =
+      column.limited && !search && !expandedWorkshopColumns.has(column.status);
+    const visibleOrders = isLimited ? orders.slice(0, WORKSHOP_COLUMN_LIMIT) : orders;
+
+    const section = document.createElement("section");
+    section.className = `columna-taller columna-${column.tone}`;
+    section.dataset.status = column.status;
+    section.setAttribute("aria-label", `${column.status}: ${orders.length} órdenes`);
+
+    const header = document.createElement("header");
+    header.className = "cabecera-columna-taller";
+    const title = document.createElement("h3");
+    const dot = document.createElement("span");
+    dot.className = "punto-columna-taller";
+    dot.setAttribute("aria-hidden", "true");
+    const count = document.createElement("span");
+    count.className = "contador-columna-taller";
+    count.textContent = search
+      ? `${orders.length} / ${columnOrders.length}`
+      : String(orders.length);
+    title.append(dot, column.status, count);
+    const description = document.createElement("p");
+    description.textContent = column.description;
+    header.append(title, description);
+
+    const list = document.createElement("div");
+    list.className = "lista-taller";
+    if (!orders.length) {
+      const empty = document.createElement("p");
+      empty.className = "taller-vacio";
+      empty.textContent = search && columnOrders.length ? "Sin resultados" : "Sin órdenes";
+      list.appendChild(empty);
     }
-    row.appendChild(action);
+    visibleOrders.forEach((order) => list.appendChild(createWorkshopCard(order)));
+
+    if (column.limited && !search && orders.length > WORKSHOP_COLUMN_LIMIT) {
+      const expanded = expandedWorkshopColumns.has(column.status);
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "boton-ver-mas-taller";
+      toggle.dataset.toggleColumn = column.status;
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.textContent = expanded
+        ? "Ver menos"
+        : `Ver más (${orders.length - WORKSHOP_COLUMN_LIMIT})`;
+      list.appendChild(toggle);
+    }
+
+    section.append(header, list);
+    board.appendChild(section);
+    list.scrollTop = scrollByStatus[column.status] || 0;
+  });
+}
+
+function createWorkshopCard(order) {
+  const flow = WORKSHOP_FLOW[order.status];
+  const key = getWorkshopOrderKey(order);
+
+  const card = document.createElement("article");
+  card.className = "tarjeta-taller";
+  card.dataset.orderKey = key;
+  card.draggable = Boolean(flow);
+
+  const top = document.createElement("div");
+  top.className = "tarjeta-taller-superior";
+  const ticket = document.createElement("span");
+  ticket.className = "ticket-taller";
+  ticket.textContent = order.ticket;
+  const type = document.createElement("span");
+  type.className = "tipo-taller";
+  type.textContent = order.serviceType || "Servicio";
+  top.append(ticket, type);
+
+  const equipment = document.createElement("strong");
+  equipment.textContent = order.equipment;
+  const defect = document.createElement("p");
+  defect.className = "falla-taller";
+  defect.textContent = order.defect;
+
+  const bottom = document.createElement("div");
+  bottom.className = "tarjeta-taller-inferior";
+  const client = document.createElement("small");
+  client.textContent = order.client;
+  const cost = document.createElement("span");
+  cost.className = "costo-taller";
+  cost.textContent = formatCurrency(order.cost);
+  bottom.append(client, cost);
+
+  card.append(top, equipment, defect, bottom);
+
+  if (flow) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "boton-tabla boton-avanzar-taller";
+    button.dataset.advanceOrder = key;
+    button.textContent = `${flow.action} →`;
+    card.appendChild(button);
+  }
+  return card;
+}
+
+function limpiarDestinosTaller() {
+  document.querySelectorAll(".columna-taller").forEach((column) => {
+    column.classList.remove("destino-posible", "destino-activo");
+  });
+}
+
+function configurarTableroTaller() {
+  const board = document.getElementById("tableroTaller");
+
+  board.addEventListener("click", (event) => {
+    const toggle = event.target.closest("[data-toggle-column]");
+    if (toggle) {
+      const status = toggle.dataset.toggleColumn;
+      if (!expandedWorkshopColumns.delete(status)) expandedWorkshopColumns.add(status);
+      renderWorkshopOrders();
+      return;
+    }
+    const button = event.target.closest("[data-advance-order]");
+    if (button) advanceWorkshopOrder(button.dataset.advanceOrder, button);
+  });
+
+  document
+    .getElementById("buscadorTaller")
+    .addEventListener("input", renderWorkshopOrders);
+
+  board.addEventListener("dragstart", (event) => {
+    const card = event.target.closest(".tarjeta-taller");
+    const order = card && findWorkshopOrder(card.dataset.orderKey);
+    const flow = order && WORKSHOP_FLOW[order.status];
+    if (!flow) {
+      event.preventDefault();
+      return;
+    }
+    draggedWorkshopOrder = order;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", card.dataset.orderKey);
+    card.classList.add("arrastrando");
+    board
+      .querySelector(`.columna-taller[data-status="${flow.next}"]`)
+      ?.classList.add("destino-posible");
+  });
+
+  board.addEventListener("dragend", (event) => {
+    event.target.closest(".tarjeta-taller")?.classList.remove("arrastrando");
+    draggedWorkshopOrder = null;
+    limpiarDestinosTaller();
+  });
+
+  board.addEventListener("dragover", (event) => {
+    const column = event.target.closest(".columna-taller");
+    if (!column || !column.classList.contains("destino-posible")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    column.classList.add("destino-activo");
+  });
+
+  board.addEventListener("dragleave", (event) => {
+    const column = event.target.closest(".columna-taller");
+    if (column && !column.contains(event.relatedTarget)) {
+      column.classList.remove("destino-activo");
+    }
+  });
+
+  board.addEventListener("drop", (event) => {
+    const column = event.target.closest(".columna-taller");
+    if (!column || !column.classList.contains("destino-posible") || !draggedWorkshopOrder) {
+      return;
+    }
+    event.preventDefault();
+    const key = getWorkshopOrderKey(draggedWorkshopOrder);
+    limpiarDestinosTaller();
+    advanceWorkshopOrder(key);
   });
 }
 
@@ -684,10 +1002,20 @@ async function completarVenta() {
 }
 
 function filtrarProductosPos() {
+<<<<<<< Updated upstream
+  posPage = 1;
+=======
+  currentPosPage = 1;
+>>>>>>> Stashed changes
   renderProductCards();
 }
 
 function filtrarCategoriaPos() {
+<<<<<<< Updated upstream
+  posPage = 1;
+=======
+  currentPosPage = 1;
+>>>>>>> Stashed changes
   renderProductCards();
 }
 
@@ -1133,31 +1461,34 @@ async function guardarRegistroEmpleado(event) {
   }
 }
 
-async function updateWorkshopStatus(event) {
-  const button = event.target.closest("[data-service-id], [data-appointment-id]");
-  if (!button) return;
-  button.disabled = true;
+async function advanceWorkshopOrder(orderKey, button) {
+  const order = findWorkshopOrder(orderKey);
+  const flow = order && WORKSHOP_FLOW[order.status];
+  if (!flow) return;
+
+  const card = document.querySelector(`.tarjeta-taller[data-order-key="${orderKey}"]`);
+  card?.classList.add("actualizando");
+  if (button) button.disabled = true;
   try {
-    const isAppointment = Boolean(button.dataset.appointmentId);
-    const orderId = isAppointment
-      ? button.dataset.appointmentId
-      : button.dataset.serviceId;
+    const isAppointment = order.source === "appointment";
     const endpoint = isAppointment
-      ? `/workshop-appointments/${orderId}`
-      : `/workshop-orders/${orderId}`;
-    const status = isAppointment && button.dataset.nextStatus === "COMPLETO"
+      ? `/workshop-appointments/${order.id}`
+      : `/workshop-orders/${order.id}`;
+    // Las citas guardan el estado final como COMPLETADA; los servicios como COMPLETO.
+    const status = isAppointment && flow.apiStatus === "COMPLETO"
       ? "COMPLETADA"
-      : button.dataset.nextStatus;
+      : flow.apiStatus;
     await employeeRequest(endpoint, {
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
     await cargarDatosPanel();
-    showEmployeeToast("Estado de la orden actualizado.", "success");
+    showEmployeeToast(`${order.ticket} pasó a "${flow.next}".`, "success");
   } catch (error) {
     console.error("No se pudo actualizar la orden:", error);
     showEmployeeToast(error.message, "error");
-    button.disabled = false;
+    card?.classList.remove("actualizando");
+    if (button) button.disabled = false;
   }
 }
 

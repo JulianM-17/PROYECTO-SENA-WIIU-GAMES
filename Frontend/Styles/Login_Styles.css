@@ -20,6 +20,10 @@
   --success-light: #ecfdf5;
 }
 
+.seccion-header-compartido--login {
+  --seccion-header-curve: var(--bg-page);
+}
+
 /* --- Estructura Contenedora (Fondo Claro Elegante) --- */
 .principal-login {
   background-color: var(--bg-page);
@@ -795,9 +799,7 @@ input.input-error:focus,
   }
 }
 
-/* =====================================================
-   INICIO DE SESIÓN — MODO OSCURO (a11y-mode-dark-mode)
-   ===================================================== */
+/* Inicio de sesión — modo oscuro (a11y-mode-dark-mode) */
 body.a11y-mode-dark-mode .principal-login {
   background: #070d1e !important;
   background-image: 

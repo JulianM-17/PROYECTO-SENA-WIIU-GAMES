@@ -840,6 +840,10 @@ html[data-theme="light"] main {
     #f4f7fb;
 }
 
+html[data-theme="light"] .seccion-header-compartido--oscuro {
+  --seccion-header-curve: #f4f7fb;
+}
+
 html[data-theme="light"] .navblur {
   border-bottom-color: #dbe3ec;
 }

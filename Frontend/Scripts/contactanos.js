@@ -1,4 +1,9 @@
 (function () {
+  const CONTACT_MAP_QUERY = encodeURIComponent(
+    'Centro Comercial Meditrópoli, Cra. 11 #14-14, Sogamoso, Boyacá, Colombia',
+  );
+  const CONTACT_MAP_EMBED_URL = `https://www.google.com/maps?q=${CONTACT_MAP_QUERY}&z=17&output=embed`;
+  const CONTACT_MAP_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${CONTACT_MAP_QUERY}`;
   let contactStylesheetPromise;
   const contactScriptUrl = document.currentScript?.src;
 
@@ -52,6 +57,7 @@
           </p>
         </div>
         <div class="panel-body">
+          <div class="columna-principal-contacto">
           <div class="formulario-contacto">
             <div class="input-row">
               <div class="input-group">
@@ -73,30 +79,63 @@
             </div>
             <button type="button" class="btn-enviar">Enviar Consulta</button>
           </div>
+          <section class="mapa-contacto" aria-labelledby="mapa-contacto-titulo">
+            <div class="mapa-contacto-cabecera">
+              <h3 id="mapa-contacto-titulo">¿Dónde estamos?</h3>
+              <a
+                href="${CONTACT_MAP_DIRECTIONS_URL}"
+                class="btn-como-llegar"
+                target="_blank"
+                rel="noopener noreferrer"
+              >Cómo llegar</a>
+            </div>
+            <div class="mapa-contacto-marco">
+              <iframe
+                id="mapa-contacto-iframe"
+                title="Mapa de WiiU-Games en el Centro Comercial Meditrópoli, Sogamoso"
+                data-src="${CONTACT_MAP_EMBED_URL}"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen
+              ></iframe>
+            </div>
+          </section>
+          </div>
           <div class="info-contacto">
             <div class="info-card">
               <h4>DIRECCIÓN:</h4>
               <p>Centro Comercial Meditrópoli 1, Cra. 11 #14 - 14 Local 126, Sogamoso, Boyacá</p>
             </div>
             <div class="info-card">
-              <h4>TELÉFONO:</h4>
-              <p>3046616081</p>
-            </div>
-            <div class="info-card">
               <h4>WHATSAPP:</h4>
-              <a
-                href="https://wa.me/573206382798?text=Hola%2C%20quiero%20hacer%20una%20consulta"
-                class="whatsapp-contactanos"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Escribir por WhatsApp al +57 320 638 2798"
-              >
-                <svg class="whatsapp-icono" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.7a8.5 8.5 0 1 1 16.1-4Z" />
-                  <path d="M9 8.5c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4 0 .6l-.6.7c-.2.2-.2.3-.1.5.5.9 1.2 1.6 2.1 2.1.2.1.3.1.5-.1l.7-.8c.2-.2.4-.2.6-.1l1.8.8c.3.1.4.3.4.5 0 .3-.2 1.2-.7 1.6-.5.5-1.2.7-1.9.6-1.1-.2-2.5-.8-4-2.2-1.2-1.1-2-2.5-2.2-3.5-.2-.9 0-1.7.5-2.2.3-.3.7-.4 1-.4Z" />
-                </svg>
-                <span>+57 320 638 2798</span>
-              </a>
+              <div class="whatsapp-contactos">
+                <a
+                  href="https://wa.me/573046616081?text=Hola%2C%20quiero%20hacer%20una%20consulta"
+                  class="whatsapp-contactanos"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Escribir por WhatsApp al +57 304 661 6081"
+                >
+                  <svg class="whatsapp-icono" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.7a8.5 8.5 0 1 1 16.1-4Z" />
+                    <path d="M9 8.5c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4 0 .6l-.6.7c-.2.2-.2.3-.1.5.5.9 1.2 1.6 2.1 2.1.2.1.3.1.5-.1l.7-.8c.2-.2.4-.2.6-.1l1.8.8c.3.1.4.3.4.5 0 .3-.2 1.2-.7 1.6-.5.5-1.2.7-1.9.6-1.1-.2-2.5-.8-4-2.2-1.2-1.1-2-2.5-2.2-3.5-.2-.9 0-1.7.5-2.2.3-.3.7-.4 1-.4Z" />
+                  </svg>
+                  <span>+57 304 661 6081</span>
+                </a>
+                <a
+                  href="https://wa.me/573206382798?text=Hola%2C%20quiero%20hacer%20una%20consulta"
+                  class="whatsapp-contactanos"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Escribir por WhatsApp al +57 320 638 2798"
+                >
+                  <svg class="whatsapp-icono" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.7a8.5 8.5 0 1 1 16.1-4Z" />
+                    <path d="M9 8.5c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4 0 .6l-.6.7c-.2.2-.2.3-.1.5.5.9 1.2 1.6 2.1 2.1.2.1.3.1.5-.1l.7-.8c.2-.2.4-.2.6-.1l1.8.8c.3.1.4.3.4.5 0 .3-.2 1.2-.7 1.6-.5.5-1.2.7-1.9.6-1.1-.2-2.5-.8-4-2.2-1.2-1.1-2-2.5-2.2-3.5-.2-.9 0-1.7.5-2.2.3-.3.7-.4 1-.4Z" />
+                  </svg>
+                  <span>+57 320 638 2798</span>
+                </a>
+              </div>
             </div>
             <div class="info-card">
               <h4>HORARIOS:</h4>
@@ -107,10 +146,10 @@
             <div class="info-card">
               <h4>CORREO ELECTRÓNICO:</h4>
               <a href="mailto:wiiugames2026@gmail.com" class="correo-contactanos">wiiugames2026@gmail.com</a>
-            </div>  
+            </div>
           </div>
         </div>
-      `;  
+      `;
       document.body.appendChild(panel);
     }
 
@@ -179,6 +218,9 @@
       if (!wasActive) {
         targetPanel.classList.add('activo');
         overlay.classList.add('activo');
+        // El mapa solo se descarga la primera vez que se abre Contáctanos.
+        const mapFrame = targetPanel.querySelector('#mapa-contacto-iframe');
+        if (mapFrame && !mapFrame.src) mapFrame.src = mapFrame.dataset.src;
       }
     }
 

@@ -478,7 +478,12 @@ function filtrarEstadoTabla(idTbody, valor, indiceColumna) {
 
     var celdas = filas[i].getElementsByTagName('td');
     if (celdas.length > indiceColumna) {
-      var celdaTexto = celdas[indiceColumna].textContent.toLowerCase();
+      var estadoSeleccionado = celdas[indiceColumna].querySelector('select');
+      var opcionSeleccionada = estadoSeleccionado &&
+        estadoSeleccionado.options[estadoSeleccionado.selectedIndex];
+      var celdaTexto = opcionSeleccionada
+        ? opcionSeleccionada.textContent.toLowerCase()
+        : celdas[indiceColumna].textContent.toLowerCase();
       filas[i].dataset.filtrado = String(filtro !== "" && celdaTexto.indexOf(filtro) === -1);
     }
   }
@@ -1528,7 +1533,8 @@ function abrirModal(tipo, productoId) {
       </div>
     `;
   } else if (tipo === 'clientes') {
-    var nombreCompleto = usuarioEdicion ? usuarioEdicion.name : '';
+    var nombreEdicion = usuarioEdicion ? usuarioEdicion.firstName || '' : '';
+    var apellidoEdicion = usuarioEdicion ? usuarioEdicion.lastName || '' : '';
     var administradoresActivos = usuariosDisponibles.filter(function(usuario) {
       return String(usuario.role || '').trim().toLocaleLowerCase() === 'administrador' &&
         String(usuario.status || '').trim().toLocaleUpperCase() === 'ACTIVO';
@@ -1568,8 +1574,12 @@ function abrirModal(tipo, productoId) {
     if (usuarioEdicion) {
       campos.innerHTML = `
         <div class="campo-grupo">
-          <label for="campo1">Nombre y Apellidos:</label>
-          <input type="text" id="campo1" required maxlength="60" value="${escaparHtmlAdmin(nombreCompleto)}" placeholder="Ej. Mario Alejandro Pérez">
+          <label for="campo_nombre">Nombre:</label>
+          <input type="text" id="campo_nombre" required minlength="2" maxlength="30" autocomplete="given-name" value="${escaparHtmlAdmin(nombreEdicion)}" placeholder="Ej. Mario Alejandro">
+        </div>
+        <div class="campo-grupo">
+          <label for="campo_apellido">Apellido:</label>
+          <input type="text" id="campo_apellido" required minlength="2" maxlength="30" autocomplete="family-name" value="${escaparHtmlAdmin(apellidoEdicion)}" placeholder="Ej. Pérez Gómez">
         </div>
         <div class="campo-grupo">
           <label for="campo2">Teléfono de Contacto:</label>
@@ -2023,7 +2033,8 @@ function campoIdParaErrorBackend(campo) {
     },
     descuentos: { code: 'campo1', percent: 'campo2', desc: 'campo3' },
     clientes: {
-    name: 'campo1', phone: 'campo2', email: 'campo3',
+    firstName: 'campo_nombre', lastName: 'campo_apellido',
+    phone: 'campo2', email: 'campo3',
     department: 'campo_departamento', city: 'campo_ciudad',
     address: 'campo_direccion', roleId: 'campo_rol'
     },
@@ -3799,24 +3810,41 @@ function cargarDashboard() {
     // Garantías
     if (data.warranties) {
       poblarTabla('tablaGarantiasBody', data.warranties, function(row) {
-        var estadoClase = row.status === 'Activa'
+        var estadosSeguimiento = [
+          ['RECIBIDA', 'Recibida'],
+          ['EN_REVISION', 'En revisión'],
+          ['APROBADA', 'Aprobada'],
+          ['RECHAZADA', 'Rechazada'],
+          ['CERRADA', 'Cerrada']
+        ];
+        var estadoActual = estadosSeguimiento.some(function(estado) {
+          return estado[0] === row.workflowStatus;
+        }) ? row.workflowStatus : 'RECIBIDA';
+        var etiquetaEstado = estadosSeguimiento.find(function(estado) {
+          return estado[0] === estadoActual;
+        })[1];
+        var estadoClase = estadoActual === 'APROBADA'
           ? 'etiqueta-verde'
-          : row.status === 'Suspendida'
+          : estadoActual === 'RECHAZADA'
             ? 'etiqueta-rojo'
-            : 'etiqueta-naranja';
+            : estadoActual === 'CERRADA'
+              ? 'etiqueta-azul'
+              : 'etiqueta-naranja';
         var rawId = Number(String(row.id).replace('GAR-', ''));
         var productLabel = row.quantity > 1
           ? row.product + ' (x' + row.quantity + ')'
           : row.product;
-        var puedeCambiarEstado = Number(row.canChangeStatus) === 1 &&
-          (row.status === 'Activa' || row.status === 'Suspendida');
-        var estadoActual = row.status === 'Suspendida' ? 'SUSPENDIDA' : 'VIGENTE';
+        var puedeCambiarEstado = Number(row.canChangeStatus) === 1;
+        var opcionesEstado = estadosSeguimiento.map(function(estado) {
+          return '<option value="' + estado[0] + '"' +
+            (estado[0] === estadoActual ? ' selected' : '') + '>' +
+            estado[1] + '</option>';
+        }).join('');
         var estadoCobertura = puedeCambiarEstado
           ? '<select class="select-estado-garantia" data-warranty-id="' + rawId + '" data-saved-status="' + estadoActual + '" aria-label="Estado de garantía ' + escaparHtmlAdmin(row.id) + '">' +
-            '<option value="VIGENTE"' + (estadoActual === 'VIGENTE' ? ' selected' : '') + '>Activa</option>' +
-            '<option value="SUSPENDIDA"' + (estadoActual === 'SUSPENDIDA' ? ' selected' : '') + '>Suspendida</option>' +
+            opcionesEstado +
             '</select>'
-          : '<span class="' + estadoClase + '">' + escaparHtmlAdmin(row.status) + '</span>';
+          : '<span class="' + estadoClase + '">' + escaparHtmlAdmin(etiquetaEstado) + '</span>';
         var descripcionCambio = puedeCambiarEstado
           ? '<textarea class="input-descripcion-garantia" rows="2" maxlength="500" aria-label="Descripción del cambio de estado de ' + escaparHtmlAdmin(row.id) + '" placeholder="Describe el motivo del cambio">' + escaparHtmlAdmin(row.statusDescription || '') + '</textarea>'
           : escaparHtmlAdmin(row.statusDescription || '—');
@@ -4424,9 +4452,17 @@ async function guardarDatos(evento) {
 
   } else if (tipoModalActual === 'clientes') {
     if (usuarioEdicion) {
-      var regexNombre = /^[\p{L}\s'-]{3,60}$/u;
-      if (!c1 || c1.length > 60 || !regexNombre.test(c1) || c1.split(/\s+/).filter(Boolean).length < 2) {
-        marcarErrorCampo(c1Input, 'Ingresa nombre y apellido completos (máximo 60 caracteres).');
+      var regexNombre = /^[\p{L}][\p{L}\s'-]{1,29}$/u;
+      var nombreInput = document.getElementById('campo_nombre');
+      var apellidoInput = document.getElementById('campo_apellido');
+      var nombre = nombreInput.value.normalize('NFC').trim().replace(/\s+/g, ' ');
+      var apellido = apellidoInput.value.normalize('NFC').trim().replace(/\s+/g, ' ');
+      if (!regexNombre.test(nombre)) {
+        marcarErrorCampo(nombreInput, 'Ingresa un nombre de 2 a 30 letras.');
+        hayErrores = true;
+      }
+      if (!regexNombre.test(apellido)) {
+        marcarErrorCampo(apellidoInput, 'Ingresa un apellido de 2 a 30 letras.');
         hayErrores = true;
       }
       var regexTel = /^[0-9+\-\s()]{7,20}$/;
@@ -4474,7 +4510,8 @@ async function guardarDatos(evento) {
       url = API_BASE + '/api/admin/usuarios/' + encodeURIComponent(usuarioEdicion.id);
       metodo = 'PUT';
       payload = {
-        name: c1,
+        firstName: nombre,
+        lastName: apellido,
         phone: c2,
         email: c3,
         department: departamento,
@@ -4657,16 +4694,20 @@ async function cambiarEstadoProductoAdmin(id, status) {
   });
 }
 
-function cambiarEstadoResenaAdmin(id, status) {
+async function cambiarEstadoResenaAdmin(id, status) {
   if (!['ACTIVO', 'SUSPENDIDO'].includes(status)) {
     mostrarToast('error', 'El estado de la reseña no es válido.');
     return;
   }
 
-  var pregunta = status === 'SUSPENDIDO'
+  var suspension = status === 'SUSPENDIDO';
+  var pregunta = suspension
     ? '¿Suspender esta reseña? Dejará de mostrarse en la tienda y no contará en el promedio.'
     : '¿Reactivar esta reseña para que vuelva a mostrarse en la tienda?';
-  if (!confirm(pregunta)) return;
+  if (!(await window.mostrarConfirmacion(pregunta, {
+    titulo: suspension ? 'Suspender reseña' : 'Reactivar reseña',
+    textoConfirmar: suspension ? 'Sí, suspender' : 'Sí, reactivar'
+  }))) return;
 
   fetch(API_BASE + '/api/admin/resenas/' + encodeURIComponent(id) + '/estado', {
     method: 'PATCH',
@@ -4844,13 +4885,13 @@ function cambiarEstadoGarantiaAdmin(boton, id, status, description) {
           throw new Error('El servidor devolvió una respuesta inesperada. Inténtalo de nuevo.');
         }
         if (!response.ok || !data.ok) {
-          throw new Error(data.message || 'No se pudo suspender la cobertura.');
+          throw new Error(data.message || 'No se pudo actualizar el estado de la garantía.');
         }
         return data;
       });
     })
     .then(function(data) {
-      mostrarToast('success', data.message || 'Cobertura suspendida.');
+      mostrarToast('success', data.message || 'Estado de garantía actualizado.');
       cargarDashboard();
     })
     .catch(function(error) {

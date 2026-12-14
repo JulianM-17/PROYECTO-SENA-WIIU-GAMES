@@ -615,8 +615,8 @@ body {
   .texto2-bloque,
   .texto3-bloque {
     width: 100%;
-    text-align: center;
-    align-items: center;
+    text-align: left;
+    align-items: flex-start;
   }
 }
 
