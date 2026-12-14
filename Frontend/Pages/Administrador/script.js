@@ -3123,7 +3123,6 @@ function renderizarGraficoVentas(tendencia) {
     class: 'grafico-linea-ventas',
     'vector-effect': 'non-scaling-stroke'
   });
-  lineaVentas.setAttribute('pathLength', '1');
   var guiaActiva = agregarSvg('line', {
     x1: 0,
     y1: arriba,
