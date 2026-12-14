@@ -1,7 +1,4 @@
-/**
- * WiiU-Games - Index Animations (Corsair-Style)
- * Hero Slider, Scroll Animations, Drag-to-Scroll
- */
+
 document.addEventListener("DOMContentLoaded", () => {
   initHeroSlider();
   initScrollAnimations();

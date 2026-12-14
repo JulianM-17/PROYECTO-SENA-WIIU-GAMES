@@ -3676,10 +3676,57 @@ function cargarDashboard() {
     if (data.topProducts && data.topProducts.length > 0) {
       var contenedorTop = document.getElementById('contenedorTopProductos');
       if (contenedorTop) {
-        contenedorTop.innerHTML = '';
+        contenedorTop.replaceChildren();
         for (var t = 0; t < Math.min(data.topProducts.length, 3); t++) {
-          var p = data.topProducts[t];
-          contenedorTop.innerHTML += '<div class="item-producto-top"><span class="puesto-numero">#' + (t+1) + '</span><div class="imagen-caja">WiiU</div><p class="nombre-producto">' + p.nombre + '</p><small>' + p.cantidad + ' unidades</small><h4>$ ' + Number(p.total).toLocaleString('es-CO') + '</h4></div>';
+          const p = data.topProducts[t];
+          const nombreProducto = String(p.nombre || 'Producto');
+          const itemProducto = document.createElement('div');
+          itemProducto.className = 'item-producto-top';
+
+          const puesto = document.createElement('span');
+          puesto.className = 'puesto-numero';
+          puesto.textContent = '#' + (t + 1);
+          itemProducto.appendChild(puesto);
+
+          const cajaImagen = document.createElement('div');
+          cajaImagen.className = 'imagen-caja';
+          let urlImagen = String(p.imagen_url || '').trim();
+          if (urlImagen) {
+            if (
+              !/^(?:https?:)?\/\//i.test(urlImagen) &&
+              !/^data:image\//i.test(urlImagen) &&
+              urlImagen.charAt(0) !== '/'
+            ) {
+              urlImagen = '../../' + urlImagen.replace(/^(?:\.\.\/|\.\/)+/, '');
+            }
+
+            const imagenProducto = document.createElement('img');
+            imagenProducto.src = urlImagen;
+            imagenProducto.alt = 'Imagen de ' + nombreProducto;
+            imagenProducto.onerror = function() {
+              this.remove();
+              cajaImagen.textContent = 'WiiU';
+            };
+            cajaImagen.appendChild(imagenProducto);
+          } else {
+            cajaImagen.textContent = 'WiiU';
+          }
+          itemProducto.appendChild(cajaImagen);
+
+          const nombre = document.createElement('p');
+          nombre.className = 'nombre-producto';
+          nombre.textContent = nombreProducto;
+          itemProducto.appendChild(nombre);
+
+          const cantidad = document.createElement('small');
+          cantidad.textContent = p.cantidad + ' unidades';
+          itemProducto.appendChild(cantidad);
+
+          const total = document.createElement('h4');
+          total.textContent = '$ ' + Number(p.total).toLocaleString('es-CO');
+          itemProducto.appendChild(total);
+
+          contenedorTop.appendChild(itemProducto);
         }
       }
     }

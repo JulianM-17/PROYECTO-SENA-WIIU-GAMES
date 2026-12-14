@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const pool = require("../db"); // tu pool de mysql2/promise
+const pool = require("../db"); 
 
 const CATEGORIAS = [
   "Procesador",
