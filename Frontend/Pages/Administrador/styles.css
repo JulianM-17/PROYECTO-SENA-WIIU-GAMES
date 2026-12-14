@@ -976,7 +976,9 @@ body {
   display: block;
   width: 100%;
   min-width: 250px;
+  height: 64px;
   min-height: 64px;
+  max-height: 64px;
   padding: 10px 12px;
   border: 1px solid #263752;
   border-radius: 7px;
@@ -984,7 +986,7 @@ body {
   color: #ffffff;
   font: inherit;
   font-size: 11px;
-  resize: vertical;
+  resize: none;
 }
 
 .input-descripcion-garantia:focus-visible {

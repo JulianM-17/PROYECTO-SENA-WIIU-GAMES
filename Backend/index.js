@@ -601,6 +601,22 @@ function ensureWarrantyStatusSchema() {
           "ALTER TABLE garantia ADD COLUMN descripcion_estado VARCHAR(500) NULL",
         );
       }
+      const [trackingStatusColumns] = await pool.query(
+        "SHOW COLUMNS FROM garantia LIKE 'estado_seguimiento'",
+      );
+      if (!trackingStatusColumns.length) {
+        await pool.query(
+          "ALTER TABLE garantia ADD COLUMN estado_seguimiento VARCHAR(20) NOT NULL DEFAULT 'RECIBIDA'",
+        );
+      }
+      const [trackingDescriptionColumns] = await pool.query(
+        "SHOW COLUMNS FROM garantia LIKE 'descripcion_seguimiento'",
+      );
+      if (!trackingDescriptionColumns.length) {
+        await pool.query(
+          "ALTER TABLE garantia ADD COLUMN descripcion_seguimiento VARCHAR(500) NULL",
+        );
+      }
     })().catch((error) => {
       warrantyStatusSchemaPromise = null;
       throw error;
@@ -2277,13 +2293,16 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
          dv.cantidad AS quantity,
          DATE(v.fecha) AS buyDate,
          DATE(g.fecha_fin) AS expDate,
-         g.descripcion_estado AS statusDescription,
+         g.estado_seguimiento AS workflowStatus,
+         g.descripcion_seguimiento AS statusDescription,
          DATE(g.fecha_fin) >= CURRENT_DATE() AS canChangeStatus,
          CASE
-           WHEN DATE(g.fecha_fin) < CURRENT_DATE() THEN 'Vencida'
-           WHEN g.estado IN ('ANULADA', 'SUSPENDIDA') THEN 'Suspendida'
-           WHEN g.estado = 'VIGENTE' THEN 'Activa'
-           ELSE 'Vencida'
+           WHEN g.estado_seguimiento = 'RECIBIDA' THEN 'Recibida'
+           WHEN g.estado_seguimiento = 'EN_REVISION' THEN 'En revisión'
+           WHEN g.estado_seguimiento = 'APROBADA' THEN 'Aprobada'
+           WHEN g.estado_seguimiento = 'RECHAZADA' THEN 'Rechazada'
+           WHEN g.estado_seguimiento = 'CERRADA' THEN 'Cerrada'
+           ELSE 'Recibida'
          END AS status
        FROM garantia g
        INNER JOIN detalle_venta dv ON dv.id_detalle_venta = g.id_detalle_venta
@@ -7299,10 +7318,14 @@ app.patch(
     if (!Number.isInteger(warrantyId) || warrantyId <= 0) {
       return res.status(400).json({ ok: false, message: "ID de garantía inválido." });
     }
-    if (!["VIGENTE", "SUSPENDIDA"].includes(requestedStatus)) {
+    if (
+      !["RECIBIDA", "EN_REVISION", "APROBADA", "RECHAZADA", "CERRADA"].includes(
+        requestedStatus,
+      )
+    ) {
       return res.status(400).json({
         ok: false,
-        message: "Selecciona un estado válido para la garantía.",
+        message: "Selecciona un estado válido para el seguimiento de la garantía.",
       });
     }
     if (description.length < 3 || description.length > 500) {
@@ -7315,7 +7338,8 @@ app.patch(
     try {
       await ensureAutomaticWarrantyCoverage();
       const [warranties] = await pool.query(
-        `SELECT estado, DATE(fecha_fin) >= CURRENT_DATE() AS canChangeStatus
+        `SELECT estado_seguimiento,
+                DATE(fecha_fin) >= CURRENT_DATE() AS canChangeStatus
          FROM garantia
          WHERE id_garantia = ?`,
         [warrantyId],
@@ -7334,32 +7358,19 @@ app.patch(
           message: "No se puede cambiar el estado de una garantía vencida.",
         });
       }
-      const currentStatus = warranty.estado;
-      const isSuspended = ["ANULADA", "SUSPENDIDA"].includes(currentStatus);
-      if (
-        (requestedStatus === "SUSPENDIDA" && isSuspended) ||
-        (requestedStatus === "VIGENTE" && currentStatus === "VIGENTE")
-      ) {
+      const currentStatus = warranty.estado_seguimiento;
+      if (requestedStatus === currentStatus) {
         return res.status(409).json({
           ok: false,
           message: "La garantía ya tiene ese estado.",
         });
       }
-      if (
-        (requestedStatus === "SUSPENDIDA" && currentStatus !== "VIGENTE") ||
-        (requestedStatus === "VIGENTE" && !isSuspended)
-      ) {
-        return res.status(409).json({
-          ok: false,
-          message: "No se puede realizar ese cambio de estado.",
-        });
-      }
 
       const [result] = await pool.query(
         `UPDATE garantia
-         SET estado = ?, descripcion_estado = ?
+         SET estado_seguimiento = ?, descripcion_seguimiento = ?
          WHERE id_garantia = ?
-           AND estado = ?
+           AND estado_seguimiento = ?
            AND fecha_fin >= CURRENT_DATE()`,
         [requestedStatus, description, warrantyId, currentStatus],
       );
@@ -7372,9 +7383,7 @@ app.patch(
 
       return res.json({
         ok: true,
-        message: requestedStatus === "SUSPENDIDA"
-          ? "Cobertura suspendida. El registro de garantía se conservó."
-          : "Cobertura reactivada correctamente.",
+        message: "Estado de seguimiento actualizado correctamente.",
       });
     } catch (error) {
       console.error("Error actualizando estado de garantía:", error.message);

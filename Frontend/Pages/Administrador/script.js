@@ -430,7 +430,12 @@ function filtrarEstadoTabla(idTbody, valor, indiceColumna) {
 
     var celdas = filas[i].getElementsByTagName('td');
     if (celdas.length > indiceColumna) {
-      var celdaTexto = celdas[indiceColumna].textContent.toLowerCase();
+      var estadoSeleccionado = celdas[indiceColumna].querySelector('select');
+      var opcionSeleccionada = estadoSeleccionado &&
+        estadoSeleccionado.options[estadoSeleccionado.selectedIndex];
+      var celdaTexto = opcionSeleccionada
+        ? opcionSeleccionada.textContent.toLowerCase()
+        : celdas[indiceColumna].textContent.toLowerCase();
       filas[i].dataset.filtrado = String(filtro !== "" && celdaTexto.indexOf(filtro) === -1);
     }
   }
@@ -3749,24 +3754,41 @@ function cargarDashboard() {
     // Garantías
     if (data.warranties) {
       poblarTabla('tablaGarantiasBody', data.warranties, function(row) {
-        var estadoClase = row.status === 'Activa'
+        var estadosSeguimiento = [
+          ['RECIBIDA', 'Recibida'],
+          ['EN_REVISION', 'En revisión'],
+          ['APROBADA', 'Aprobada'],
+          ['RECHAZADA', 'Rechazada'],
+          ['CERRADA', 'Cerrada']
+        ];
+        var estadoActual = estadosSeguimiento.some(function(estado) {
+          return estado[0] === row.workflowStatus;
+        }) ? row.workflowStatus : 'RECIBIDA';
+        var etiquetaEstado = estadosSeguimiento.find(function(estado) {
+          return estado[0] === estadoActual;
+        })[1];
+        var estadoClase = estadoActual === 'APROBADA'
           ? 'etiqueta-verde'
-          : row.status === 'Suspendida'
+          : estadoActual === 'RECHAZADA'
             ? 'etiqueta-rojo'
-            : 'etiqueta-naranja';
+            : estadoActual === 'CERRADA'
+              ? 'etiqueta-azul'
+              : 'etiqueta-naranja';
         var rawId = Number(String(row.id).replace('GAR-', ''));
         var productLabel = row.quantity > 1
           ? row.product + ' (x' + row.quantity + ')'
           : row.product;
-        var puedeCambiarEstado = Number(row.canChangeStatus) === 1 &&
-          (row.status === 'Activa' || row.status === 'Suspendida');
-        var estadoActual = row.status === 'Suspendida' ? 'SUSPENDIDA' : 'VIGENTE';
+        var puedeCambiarEstado = Number(row.canChangeStatus) === 1;
+        var opcionesEstado = estadosSeguimiento.map(function(estado) {
+          return '<option value="' + estado[0] + '"' +
+            (estado[0] === estadoActual ? ' selected' : '') + '>' +
+            estado[1] + '</option>';
+        }).join('');
         var estadoCobertura = puedeCambiarEstado
           ? '<select class="select-estado-garantia" data-warranty-id="' + rawId + '" data-saved-status="' + estadoActual + '" aria-label="Estado de garantía ' + escaparHtmlAdmin(row.id) + '">' +
-            '<option value="VIGENTE"' + (estadoActual === 'VIGENTE' ? ' selected' : '') + '>Activa</option>' +
-            '<option value="SUSPENDIDA"' + (estadoActual === 'SUSPENDIDA' ? ' selected' : '') + '>Suspendida</option>' +
+            opcionesEstado +
             '</select>'
-          : '<span class="' + estadoClase + '">' + escaparHtmlAdmin(row.status) + '</span>';
+          : '<span class="' + estadoClase + '">' + escaparHtmlAdmin(etiquetaEstado) + '</span>';
         var descripcionCambio = puedeCambiarEstado
           ? '<textarea class="input-descripcion-garantia" rows="2" maxlength="500" aria-label="Descripción del cambio de estado de ' + escaparHtmlAdmin(row.id) + '" placeholder="Describe el motivo del cambio">' + escaparHtmlAdmin(row.statusDescription || '') + '</textarea>'
           : escaparHtmlAdmin(row.statusDescription || '—');
@@ -4794,13 +4816,13 @@ function cambiarEstadoGarantiaAdmin(boton, id, status, description) {
           throw new Error('El servidor devolvió una respuesta inesperada. Inténtalo de nuevo.');
         }
         if (!response.ok || !data.ok) {
-          throw new Error(data.message || 'No se pudo suspender la cobertura.');
+          throw new Error(data.message || 'No se pudo actualizar el estado de la garantía.');
         }
         return data;
       });
     })
     .then(function(data) {
-      mostrarToast('success', data.message || 'Cobertura suspendida.');
+      mostrarToast('success', data.message || 'Estado de garantía actualizado.');
       cargarDashboard();
     })
     .catch(function(error) {

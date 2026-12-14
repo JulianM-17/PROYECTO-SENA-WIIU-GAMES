@@ -494,9 +494,11 @@
             <input type="text" class="input-filtro" placeholder="Buscar por cliente o producto..." oninput="filtrarTabla('tablaGarantiasBody', this.value)">
             <select class="select-filtro" onchange="filtrarEstadoTabla('tablaGarantiasBody', this.value, 5)">
               <option value="">Todos los estados</option>
-              <option value="Activa">Activa</option>
-              <option value="Vencida">Vencida</option>
-              <option value="Suspendida">Suspendida</option>
+              <option value="Recibida">Recibida</option>
+              <option value="En revisión">En revisión</option>
+              <option value="Aprobada">Aprobada</option>
+              <option value="Rechazada">Rechazada</option>
+              <option value="Cerrada">Cerrada</option>
             </select>
           </div>
 
@@ -519,45 +521,6 @@
                 <td colspan="8" class="texto-vacio">Las garantías aparecerán aquí al confirmarse las compras.</td>
               </tr>
             </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="caja-panel solicitudes-garantia-admin">
-          <div class="encabezado-caja">
-            <div>
-              <h3>Solicitudes de garantía</h3>
-              <p>Revisa los casos enviados por los clientes y actualiza su estado.</p>
-            </div>
-          </div>
-          <div class="barra-filtros">
-            <input
-              type="search"
-              class="input-filtro"
-              placeholder="Buscar solicitud, cliente, pedido o producto..."
-              oninput="filtrarTabla('tablaSolicitudesGarantiaBody', this.value)"
-            >
-          </div>
-          <div class="tabla-responsive">
-            <table class="tabla-panel">
-              <thead>
-                <tr>
-                  <th>Solicitud</th>
-                  <th>Cliente</th>
-                  <th>Pedido / Producto</th>
-                  <th>Fecha de solicitud</th>
-                  <th>Descripción</th>
-                  <th>Estado</th>
-                  <th>Acción</th>
-                </tr>
-              </thead>
-              <tbody id="tablaSolicitudesGarantiaBody">
-                <tr>
-                  <td colspan="7" class="texto-vacio">
-                    Cargando solicitudes de garantía...
-                  </td>
-                </tr>
-              </tbody>
             </table>
           </div>
         </div>
