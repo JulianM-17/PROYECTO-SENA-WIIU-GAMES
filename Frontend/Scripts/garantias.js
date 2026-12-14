@@ -153,9 +153,10 @@ document.addEventListener("DOMContentLoaded", () => {
     for (const product of products) {
       const option = document.createElement("option");
       option.value = String(product.detailId);
-      const unitReference =
+      const unitReference = String(
         product.unitReference ||
-        `${product.orderNumber}-U${product.detailId}`;
+          `${product.orderNumber}-U${product.detailId}`,
+      ).replace(/^DEMO-/i, "");
       const remainingDays =
         product.warrantyDaysRemaining == null
           ? null
