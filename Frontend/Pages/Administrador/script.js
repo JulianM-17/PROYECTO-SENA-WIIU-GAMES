@@ -1483,7 +1483,8 @@ function abrirModal(tipo, productoId) {
       </div>
     `;
   } else if (tipo === 'clientes') {
-    var nombreCompleto = usuarioEdicion ? usuarioEdicion.name : '';
+    var nombreEdicion = usuarioEdicion ? usuarioEdicion.firstName || '' : '';
+    var apellidoEdicion = usuarioEdicion ? usuarioEdicion.lastName || '' : '';
     var administradoresActivos = usuariosDisponibles.filter(function(usuario) {
       return String(usuario.role || '').trim().toLocaleLowerCase() === 'administrador' &&
         String(usuario.status || '').trim().toLocaleUpperCase() === 'ACTIVO';
@@ -1523,8 +1524,12 @@ function abrirModal(tipo, productoId) {
     if (usuarioEdicion) {
       campos.innerHTML = `
         <div class="campo-grupo">
-          <label for="campo1">Nombre y Apellidos:</label>
-          <input type="text" id="campo1" required maxlength="60" value="${escaparHtmlAdmin(nombreCompleto)}" placeholder="Ej. Mario Alejandro Pérez">
+          <label for="campo_nombre">Nombre:</label>
+          <input type="text" id="campo_nombre" required minlength="2" maxlength="30" autocomplete="given-name" value="${escaparHtmlAdmin(nombreEdicion)}" placeholder="Ej. Mario Alejandro">
+        </div>
+        <div class="campo-grupo">
+          <label for="campo_apellido">Apellido:</label>
+          <input type="text" id="campo_apellido" required minlength="2" maxlength="30" autocomplete="family-name" value="${escaparHtmlAdmin(apellidoEdicion)}" placeholder="Ej. Pérez Gómez">
         </div>
         <div class="campo-grupo">
           <label for="campo2">Teléfono de Contacto:</label>
@@ -1978,7 +1983,8 @@ function campoIdParaErrorBackend(campo) {
     },
     descuentos: { code: 'campo1', percent: 'campo2', desc: 'campo3' },
     clientes: {
-    name: 'campo1', phone: 'campo2', email: 'campo3',
+    firstName: 'campo_nombre', lastName: 'campo_apellido',
+    phone: 'campo2', email: 'campo3',
     department: 'campo_departamento', city: 'campo_ciudad',
     address: 'campo_direccion', roleId: 'campo_rol'
     },
@@ -4396,9 +4402,17 @@ async function guardarDatos(evento) {
 
   } else if (tipoModalActual === 'clientes') {
     if (usuarioEdicion) {
-      var regexNombre = /^[\p{L}\s'-]{3,60}$/u;
-      if (!c1 || c1.length > 60 || !regexNombre.test(c1) || c1.split(/\s+/).filter(Boolean).length < 2) {
-        marcarErrorCampo(c1Input, 'Ingresa nombre y apellido completos (máximo 60 caracteres).');
+      var regexNombre = /^[\p{L}][\p{L}\s'-]{1,29}$/u;
+      var nombreInput = document.getElementById('campo_nombre');
+      var apellidoInput = document.getElementById('campo_apellido');
+      var nombre = nombreInput.value.normalize('NFC').trim().replace(/\s+/g, ' ');
+      var apellido = apellidoInput.value.normalize('NFC').trim().replace(/\s+/g, ' ');
+      if (!regexNombre.test(nombre)) {
+        marcarErrorCampo(nombreInput, 'Ingresa un nombre de 2 a 30 letras.');
+        hayErrores = true;
+      }
+      if (!regexNombre.test(apellido)) {
+        marcarErrorCampo(apellidoInput, 'Ingresa un apellido de 2 a 30 letras.');
         hayErrores = true;
       }
       var regexTel = /^[0-9+\-\s()]{7,20}$/;
@@ -4446,7 +4460,8 @@ async function guardarDatos(evento) {
       url = API_BASE + '/api/admin/usuarios/' + encodeURIComponent(usuarioEdicion.id);
       metodo = 'PUT';
       payload = {
-        name: c1,
+        firstName: nombre,
+        lastName: apellido,
         phone: c2,
         email: c3,
         department: departamento,

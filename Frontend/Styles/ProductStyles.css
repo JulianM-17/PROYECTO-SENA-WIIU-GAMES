@@ -28,9 +28,7 @@ body {
   color: var(--text-main);
 }
 
-/* =====================================================
-   ESTILOS SUB-NAV COMPRA
-   ===================================================== */
+/* Estilos sub-nav compra */
 .sub-nav-compra {
   border-bottom: 1px solid var(--border);
   padding: 16px 0;
@@ -144,9 +142,7 @@ body {
   transform: translateY(-1px);
 }
 
-/* =====================================================
-   DETALLE PRINCIPAL
-   ===================================================== */
+/* Detalle principal */
 .detalle-principal {
   padding: 60px 0;
   background: linear-gradient(180deg, var(--bg) 0%, var(--white) 100%);
@@ -316,9 +312,7 @@ body {
   font-weight: 500;
 }
 
-/* =====================================================
-   BANNER PUBLICITARIO
-   ===================================================== */
+/* Banner publicitario */
 .banner-publicitario {
   background: linear-gradient(135deg, var(--dark-blue) 0%, #0c1e40 100%);
   color: var(--white);
@@ -431,9 +425,7 @@ body {
   mix-blend-mode: screen;
 }
 
-/* =====================================================
-   SECCIÓN ACORDIONES / SOPORTE
-   ===================================================== */
+/* Sección acordiones / soporte */
 .seccion-soporte {
   padding: 100px 0;
   position: relative;
@@ -523,9 +515,7 @@ details[open] .acordion-header::after {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* =====================================================
-   CARACTERÍSTICAS TÉCNICAS / ACERCA DEL PRODUCTO (REDiseñado)
-   ===================================================== */
+/* Características técnicas / acerca del producto (rediseñado) */
 .seccion-caracteristicas {
   background: linear-gradient(180deg, #070e1e 0%, #040813 100%);
   color: var(--white);
@@ -685,9 +675,7 @@ details[open] .acordion-header::after {
   margin: 0;
 }
 
-/* =====================================================
-   ICONOS DE BENEFICIOS
-   ===================================================== */
+/* Iconos de beneficios */
 .seccion-beneficios {
   background-color: var(--white);
   padding: 60px 0;
@@ -730,9 +718,7 @@ details[open] .acordion-header::after {
   color: var(--dark-blue);
 }
 
-/* =====================================================
-   RESPONSIVE
-   ===================================================== */
+/* Responsive */
 @media (max-width: 1024px) {
   .detalle-container {
     flex-direction: column;

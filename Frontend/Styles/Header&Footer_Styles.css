@@ -134,9 +134,7 @@
   }
 }
 
-/* =====================================================
-   NAVBAR PRINCIPAL
-   ===================================================== */
+/* Navbar principal */
 .menu-principal {
   background: linear-gradient(135deg, #080f20 0%, #0a1628 60%, #0c1a35 100%);
   padding: 14px 40px;
@@ -720,9 +718,7 @@ html[data-theme="light"] .separador-perfil-cliente {
   background: #e2e8f0;
 }
 
-/* =====================================================
-   FOOTER
-   ===================================================== */
+/* Footer */
 .sitio-footer {
   background: linear-gradient(180deg, #0c1a35 0%, #080e1d 60%, #050b18 100%);
   color: var(--white);
@@ -1018,9 +1014,7 @@ html[data-theme="light"] .separador-perfil-cliente {
   }
 }
 
-/* =====================================================
-   MIGAS DE PAN (BREADCRUMBS) GLOBALES
-   ===================================================== */
+/* Migas de pan (breadcrumbs) globales */
 .breadcrumb {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.5);

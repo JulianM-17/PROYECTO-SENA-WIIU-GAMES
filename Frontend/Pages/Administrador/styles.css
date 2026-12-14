@@ -300,6 +300,38 @@ body {
   color: #000000;
 }
 
+.titulo-grupo-menu {
+  flex-shrink: 0;
+  margin: 10px 16px 0;
+  color: #7a8aa3;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Con el menú contraído no cabe el texto: el título se vuelve una línea separadora. */
+@media (min-width: 769px) {
+  .panel-contenedor.menu-colapsado .titulo-grupo-menu {
+    width: 32px;
+    height: 1px;
+    margin: 6px auto;
+    overflow: hidden;
+    background-color: #16223d;
+    color: transparent;
+    font-size: 0;
+  }
+
+  html[data-theme="light"] .panel-contenedor.menu-colapsado .titulo-grupo-menu {
+    background-color: #e2e8f0;
+  }
+}
+
+html[data-theme="light"] .titulo-grupo-menu {
+  color: #64748b;
+}
+
 .perfil-usuario {
   display: flex;
   align-items: center;

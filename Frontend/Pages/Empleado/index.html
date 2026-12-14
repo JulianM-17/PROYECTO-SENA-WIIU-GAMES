@@ -42,11 +42,6 @@
           <span>Punto de Venta (POS)</span>
         </button>
 
-        <button class="boton-menu" onclick="cambiarPestana('vista-catalogo', this)">
-          <i class="fi fi-rr-box-alt"></i>
-          <span>Consultar Catálogo</span>
-        </button>
-
         <button class="boton-menu" onclick="cambiarPestana('vista-garantias', this)">
           <i class="fi fi-rr-shield-check"></i>
           <span>Garantías</span>
@@ -93,11 +88,6 @@
         </div>
 
         <div class="estado-turno">
-          <div class="insignia-turno">
-            <span class="punto-verde"></span>
-            <span>Turno Actual</span>
-          </div>
-
           <div class="campana-caja" title="Notificaciones" onclick="mostrarNotificaciones()">
             <i class="fi fi-rr-bell"></i>
             <span class="badge-notif">0</span>
@@ -120,6 +110,7 @@
             <div class="caja-vacia-pos" id="contenedorProductosPos">
               <p>No hay productos disponibles en el inventario</p>
             </div>
+            <nav class="paginacion-pos" id="paginacionPos" aria-label="Páginas de productos" hidden></nav>
           </div>
 
           <div class="tarjeta-orden-caja">
@@ -174,40 +165,6 @@
         </div>
       </section>
 
-      <!-- Catálogo de productos -->
-      <section id="vista-catalogo" class="seccion-vista">
-        <div class="cabecera-modulo">
-          <h2>Catálogo y Stock en Tienda</h2>
-          <p>Verifica disponibilidad de productos, precios al público y referencias SKU en vivo.</p>
-        </div>
-
-        <div class="caja-blanca">
-          <div class="buscador-modulo">
-            <input type="text" placeholder="Buscar por juego, consola o SKU..." oninput="filtrarTablaGenerica('tablaCatalogoBody', this.value)">
-          </div>
-
-          <div class="tabla-responsive">
-            <table class="tabla-empleado">
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th>SKU</th>
-                  <th>Categoría</th>
-                  <th>Precio Venta</th>
-                  <th>Stock Disponible</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody id="tablaCatalogoBody">
-                <tr>
-                  <td colspan="6" class="mensaje-vacio">No hay productos registrados en el catálogo</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
       <!-- Gestión de garantías -->
       <section id="vista-garantias" class="seccion-vista">
         <div class="cabecera-modulo-con-boton">
@@ -251,28 +208,11 @@
           <button class="boton-amarillo" onclick="abrirModalEmpleado('taller')">+ Ingresar Orden a Taller</button>
         </div>
 
-        <div class="caja-blanca">
-          <div class="tabla-responsive">
-            <table class="tabla-empleado">
-              <thead>
-                <tr>
-                  <th>Orden Ticket</th>
-                  <th>Dispositivo / Consola</th>
-                  <th>Falla Reportada</th>
-                  <th>Cliente</th>
-                  <th>Presupuesto</th>
-                  <th>Estado Taller</th>
-                  <th>Acción</th>
-                </tr>
-              </thead>
-              <tbody id="tablaTallerBody">
-                <tr>
-                  <td colspan="7" class="mensaje-vacio">No hay órdenes de taller técnico registradas</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <div class="barra-tablero-taller">
+          <input type="search" id="buscadorTaller" placeholder="Buscar por ticket, cliente, equipo o falla..." aria-label="Buscar órdenes de taller">
+          <p class="ayuda-tablero-taller">Arrastra una tarjeta a la siguiente columna o usa su botón para avanzar la reparación.</p>
         </div>
+        <div class="tablero-taller" id="tableroTaller"></div>
       </section>
 
       <!-- Clientes -->
@@ -294,12 +234,11 @@
                   <th>Teléfono Contacto</th>
                   <th>Correo Electrónico</th>
                   <th>Total Compras</th>
-                  <th>Nivel</th>
                 </tr>
               </thead>
               <tbody id="tablaClientesBody">
                 <tr>
-                  <td colspan="5" class="mensaje-vacio">No hay clientes registrados</td>
+                  <td colspan="4" class="mensaje-vacio">No hay clientes registrados</td>
                 </tr>
               </tbody>
             </table>

@@ -1,4 +1,9 @@
 (function () {
+  const CONTACT_MAP_QUERY = encodeURIComponent(
+    'Centro Comercial Meditrópoli, Cra. 11 #14-14, Sogamoso, Boyacá, Colombia',
+  );
+  const CONTACT_MAP_EMBED_URL = `https://www.google.com/maps?q=${CONTACT_MAP_QUERY}&z=17&output=embed`;
+  const CONTACT_MAP_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${CONTACT_MAP_QUERY}`;
   let contactStylesheetPromise;
   const contactScriptUrl = document.currentScript?.src;
 
@@ -52,6 +57,7 @@
           </p>
         </div>
         <div class="panel-body">
+          <div class="columna-principal-contacto">
           <div class="formulario-contacto">
             <div class="input-row">
               <div class="input-group">
@@ -72,6 +78,28 @@
               <textarea placeholder="Escribe tu consulta aquí" rows="4"></textarea>
             </div>
             <button type="button" class="btn-enviar">Enviar Consulta</button>
+          </div>
+          <section class="mapa-contacto" aria-labelledby="mapa-contacto-titulo">
+            <div class="mapa-contacto-cabecera">
+              <h3 id="mapa-contacto-titulo">¿Dónde estamos?</h3>
+              <a
+                href="${CONTACT_MAP_DIRECTIONS_URL}"
+                class="btn-como-llegar"
+                target="_blank"
+                rel="noopener noreferrer"
+              >Cómo llegar</a>
+            </div>
+            <div class="mapa-contacto-marco">
+              <iframe
+                id="mapa-contacto-iframe"
+                title="Mapa de WiiU-Games en el Centro Comercial Meditrópoli, Sogamoso"
+                data-src="${CONTACT_MAP_EMBED_URL}"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen
+              ></iframe>
+            </div>
+          </section>
           </div>
           <div class="info-contacto">
             <div class="info-card">
@@ -107,10 +135,10 @@
             <div class="info-card">
               <h4>CORREO ELECTRÓNICO:</h4>
               <a href="mailto:wiiugames2026@gmail.com" class="correo-contactanos">wiiugames2026@gmail.com</a>
-            </div>  
+            </div>
           </div>
         </div>
-      `;  
+      `;
       document.body.appendChild(panel);
     }
 
@@ -179,6 +207,9 @@
       if (!wasActive) {
         targetPanel.classList.add('activo');
         overlay.classList.add('activo');
+        // El mapa solo se descarga la primera vez que se abre Contáctanos.
+        const mapFrame = targetPanel.querySelector('#mapa-contacto-iframe');
+        if (mapFrame && !mapFrame.src) mapFrame.src = mapFrame.dataset.src;
       }
     }
 

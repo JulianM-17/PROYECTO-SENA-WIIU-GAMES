@@ -2231,12 +2231,7 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
          u.telefono AS phone,
          u.correo AS email,
          COALESCE(SUM(dv.subtotal), 0) AS totalSpent,
-         MAX(v.fecha) AS lastVisit,
-         CASE
-           WHEN COALESCE(SUM(dv.subtotal), 0) >= 500000 THEN 'VIP'
-           WHEN COALESCE(SUM(dv.subtotal), 0) >= 150000 THEN 'Frecuente'
-           ELSE 'Nuevo'
-         END AS level
+         MAX(v.fecha) AS lastVisit
        FROM usuario u
        INNER JOIN rol r ON r.id_rol = u.id_rol
        LEFT JOIN venta v ON v.id_usuario = u.id_usuario AND v.estado = 'PAGADA'
@@ -2249,6 +2244,8 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
       `SELECT
          u.id_usuario AS id,
          CONCAT(u.nombre, ' ', u.apellido) AS name,
+         u.nombre AS firstName,
+         u.apellido AS lastName,
          u.telefono AS phone,
          u.correo AS email,
          u.departamento AS department,
@@ -4179,7 +4176,7 @@ app.patch("/api/admin/catalogos/:tipo/:id/estado", requireAdmin, async (req, res
   }
 });
 
-// ==================== ENDPOINTS CRUD PARA EL PANEL ADMIN ====================
+// Endpoints CRUD para el panel admin
 
 async function obtenerSucursalEmpleado(userId, connection = pool) {
   const [rows] = await connection.query(
@@ -4242,12 +4239,7 @@ app.get("/api/employee/dashboard", requireEmployee, async (req, res) => {
              CONCAT(u.nombre, ' ', u.apellido) AS name,
              u.telefono AS phone,
              u.correo AS email,
-             COALESCE(SUM(CASE WHEN v.estado = 'PAGADA' THEN dv.subtotal ELSE 0 END), 0) AS totalSpent,
-             CASE
-               WHEN COALESCE(SUM(CASE WHEN v.estado = 'PAGADA' THEN dv.subtotal ELSE 0 END), 0) >= 500000 THEN 'VIP'
-               WHEN COALESCE(SUM(CASE WHEN v.estado = 'PAGADA' THEN dv.subtotal ELSE 0 END), 0) >= 150000 THEN 'Frecuente'
-               ELSE 'Nuevo'
-             END AS level
+             COALESCE(SUM(CASE WHEN v.estado = 'PAGADA' THEN dv.subtotal ELSE 0 END), 0) AS totalSpent
            FROM usuario u
            INNER JOIN rol r ON r.id_rol = u.id_rol
            LEFT JOIN venta v ON v.id_usuario = u.id_usuario
@@ -4294,6 +4286,7 @@ app.get("/api/employee/dashboard", requireEmployee, async (req, res) => {
              s.descripcion AS defect,
              CONCAT(u.nombre, ' ', u.apellido) AS client,
              COALESCE(ds.cost, 0) AS cost,
+             s.fecha_creacion AS createdAt,
              CASE
                WHEN s.estado = 'PENDIENTE' THEN 'Pendiente'
                WHEN s.estado = 'EN PROCESO' THEN 'En proceso'
@@ -4323,6 +4316,7 @@ app.get("/api/employee/dashboard", requireEmployee, async (req, res) => {
              COALESCE(c.descripcion, 'Sin descripción') AS defect,
              CONCAT(u.nombre, ' ', u.apellido) AS client,
              COALESCE(c.precio, 0) AS cost,
+             c.fecha_creacion AS createdAt,
              CASE
                WHEN c.estado IN ('SOLICITUD RECIBIDA', 'CONFIRMADA') THEN 'Pendiente'
                WHEN c.estado = 'EN PROCESO' THEN 'En proceso'
@@ -4522,7 +4516,6 @@ app.post("/api/employee/clients", requireEmployee, async (req, res) => {
         phone,
         email,
         totalSpent: 0,
-        level: "Nuevo",
       },
     });
   } catch (error) {
@@ -5845,30 +5838,31 @@ app.post("/api/admin/clientes", requireAdmin, async (req, res) => {
 
 app.put("/api/admin/usuarios/:id", requireAdmin, async (req, res) => {
   const userId = Number(req.params.id);
-  const fullName = String(req.body?.name || "").trim();
+  const firstName = String(req.body?.firstName || "").normalize("NFC").trim().replace(/\s+/g, " ");
+  const lastName = String(req.body?.lastName || "").normalize("NFC").trim().replace(/\s+/g, " ");
   const phone = String(req.body?.phone || "").trim();
   const email = String(req.body?.email || "").trim().toLowerCase();
   const department = String(req.body?.department || "").trim();
   const city = String(req.body?.city || "").trim();
   const address = String(req.body?.address || "").trim();
   const roleId = Number(req.body?.roleId);
-  const nameParts = fullName.split(/\s+/);
-  const firstName = nameParts[0] || "";
-  const lastName = nameParts.slice(1).join(" ");
+  const personNamePattern = /^[\p{L}][\p{L}\s'-]{1,29}$/u;
 
   if (!Number.isSafeInteger(userId) || userId < 1) {
     return res.status(400).json({ ok: false, message: "ID de usuario inválido." });
   }
-  if (
-    !/^[\p{L}\s'-]{3,60}$/u.test(fullName) ||
-    firstName.length > 30 ||
-    lastName.length < 1 ||
-    lastName.length > 30
-  ) {
+  if (!personNamePattern.test(firstName) || !personNamePattern.test(lastName)) {
+    const errors = {};
+    if (!personNamePattern.test(firstName)) {
+      errors.firstName = "Ingresa un nombre válido de 2 a 30 letras.";
+    }
+    if (!personNamePattern.test(lastName)) {
+      errors.lastName = "Ingresa un apellido válido de 2 a 30 letras.";
+    }
     return res.status(400).json({
       ok: false,
       message: "Ingresa un nombre y apellido válidos.",
-      errors: { name: "Ingresa nombre y apellido válidos (máximo 30 caracteres cada uno)." },
+      errors,
     });
   }
   const phoneDigits = phone.replace(/\D/g, "");

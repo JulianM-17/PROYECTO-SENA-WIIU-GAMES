@@ -573,15 +573,25 @@ input.input-error:focus,
   box-shadow: 0 4px 15px rgba(245, 200, 66, 0.3);
 }
 
+/* Los iconos de Flaticon se comportan como texto en línea y quedan
+   unos píxeles por encima del centro; así se centran de verdad. */
+.circulo-icono i {
+  display: flex;
+  line-height: 1;
+}
+
+.circulo-icono i::before {
+  display: block;
+  line-height: 1;
+}
+
 .texto-beneficio {
   font-weight: 700;
   font-size: 14px;
   color: var(--dark-blue);
 }
 
-/* =====================================================
-   TOASTS DE NOTIFICACIÓN
-   ===================================================== */
+/* Toasts de notificación */
 .contenedor-toast {
   position: fixed;
   bottom: 30px;
@@ -665,9 +675,7 @@ input.input-error:focus,
   }
 }
 
-/* =====================================================
-   REGISTRO — MODO OSCURO (a11y-mode-dark-mode)
-   ===================================================== */
+/* Registro — modo oscuro (a11y-mode-dark-mode) */
 body.a11y-mode-dark-mode .principal-registro {
   background: #070d1e !important;
   background-image: linear-gradient(165deg, #070d1e 0%, #0b152d 100%) !important;
