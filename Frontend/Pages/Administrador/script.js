@@ -3030,7 +3030,10 @@ function renderizarGraficoVentas(tendencia) {
   svg.setAttribute('viewBox', '0 0 700 200');
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'Ventas diarias de los últimos ' + periodo + ' días');
+  svg.setAttribute(
+    'aria-label',
+    'Barras de ventas diarias y línea de tendencia de los últimos ' + periodo + ' días',
+  );
 
   var defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
   function agregarGradiente(id, x1, y1, x2, y2, paradas) {
@@ -3052,6 +3055,10 @@ function renderizarGraficoVentas(tendencia) {
   agregarGradiente('ventasAreaGradient', '0', '0', '0', '1', [
     { offset: '0%', color: '#22d3ee', opacity: '.28' },
     { offset: '100%', color: '#2563eb', opacity: '.01' }
+  ]);
+  agregarGradiente('ventasBarGradient', '0', '0', '0', '1', [
+    { offset: '0%', color: '#3b82f6', opacity: '.62' },
+    { offset: '100%', color: '#22d3ee', opacity: '.22' }
   ]);
   agregarGradiente('ventasLineGradient', '0', '0', '1', '0', [
     { offset: '0%', color: '#22d3ee', opacity: '1' },
@@ -3100,16 +3107,101 @@ function renderizarGraficoVentas(tendencia) {
     var y = abajo - punto.value / maximoEje * alto;
     return { x: x, y: y, punto: punto };
   });
-  var trayectoria = coordenadas.map(function(coordenada, indice) {
-    return (indice === 0 ? 'M' : 'L') + coordenada.x + ' ' + coordenada.y;
-  }).join(' ');
+  var trayectoria = 'M' + coordenadas[0].x + ' ' + coordenadas[0].y;
+  for (var segmento = 0; segmento < coordenadas.length - 1; segmento++) {
+    var actual = coordenadas[segmento];
+    var siguiente = coordenadas[segmento + 1];
+    var anterior = coordenadas[Math.max(0, segmento - 1)];
+    var posterior = coordenadas[Math.min(coordenadas.length - 1, segmento + 2)];
+    var control1X = actual.x + (siguiente.x - anterior.x) / 6;
+    var control1Y = actual.y + (siguiente.y - anterior.y) / 6;
+    var control2X = siguiente.x - (posterior.x - actual.x) / 6;
+    var control2Y = siguiente.y - (posterior.y - actual.y) / 6;
+    trayectoria += ' C' + control1X + ' ' + control1Y +
+      ' ' + control2X + ' ' + control2Y +
+      ' ' + siguiente.x + ' ' + siguiente.y;
+  }
 
   var area = trayectoria + ' L' + coordenadas[coordenadas.length - 1].x + ' ' + abajo +
     ' L' + coordenadas[0].x + ' ' + abajo + ' Z';
   agregarSvg('path', { d: area, class: 'grafico-area-ventas' });
-  agregarSvg('path', { d: trayectoria, class: 'grafico-linea-ventas' });
+  var separacionBarras = coordenadas.length > 1
+    ? ancho / (coordenadas.length - 1)
+    : ancho;
+  var anchoBarra = Math.max(5, Math.min(28, separacionBarras * 0.48));
+  coordenadas.forEach(function(coordenada) {
+    agregarSvg('rect', {
+      x: coordenada.x - anchoBarra / 2,
+      y: coordenada.y,
+      width: anchoBarra,
+      height: Math.max(0, abajo - coordenada.y),
+      rx: Math.min(5, anchoBarra / 2),
+      class: 'grafico-barra-ventas',
+      'aria-hidden': 'true'
+    });
+  });
+  var lineaVentas = agregarSvg('path', {
+    d: trayectoria,
+    class: 'grafico-linea-ventas',
+    'vector-effect': 'non-scaling-stroke'
+  });
+  lineaVentas.setAttribute('pathLength', '1');
+  var guiaActiva = agregarSvg('line', {
+    x1: 0,
+    y1: arriba,
+    x2: 0,
+    y2: abajo,
+    class: 'grafico-guia-activa',
+    'vector-effect': 'non-scaling-stroke'
+  });
+  guiaActiva.style.display = 'none';
+
+  var tooltip = document.createElement('div');
+  tooltip.className = 'grafico-tooltip';
+  tooltip.id = 'graficoTooltipVentas';
+  tooltip.setAttribute('role', 'tooltip');
+  tooltip.hidden = true;
+  contenedor.appendChild(svg);
+  contenedor.appendChild(tooltip);
+
+  function mostrarDetallePunto(coordenada) {
+    guiaActiva.setAttribute('x1', coordenada.x);
+    guiaActiva.setAttribute('x2', coordenada.x);
+    guiaActiva.style.display = '';
+    tooltip.textContent = coordenada.punto.label + ' · $ ' +
+      formatoMoneda.format(coordenada.punto.value);
+    tooltip.hidden = false;
+    var posicionX = coordenada.x / 700 * contenedor.clientWidth;
+    var posicionY = coordenada.y / 200 * contenedor.clientHeight;
+    tooltip.style.left = Math.max(58, Math.min(posicionX, contenedor.clientWidth - 58)) + 'px';
+    tooltip.style.top = Math.max(12, posicionY) + 'px';
+    tooltip.style.transform = coordenada.y < 55
+      ? 'translate(-50%, 10px)'
+      : 'translate(-50%, calc(-100% - 10px))';
+  }
+
+  function ocultarDetallePunto() {
+    guiaActiva.style.display = 'none';
+    tooltip.hidden = true;
+  }
+
   coordenadas.forEach(function(coordenada) {
     var grupo = agregarSvg('g', { class: 'grafico-punto-grupo' });
+    grupo.setAttribute('tabindex', '0');
+    grupo.setAttribute('role', 'img');
+    grupo.setAttribute('aria-describedby', tooltip.id);
+    grupo.setAttribute(
+      'aria-label',
+      coordenada.punto.label + ': $ ' + formatoMoneda.format(coordenada.punto.value),
+    );
+    grupo.addEventListener('mouseenter', function() {
+      mostrarDetallePunto(coordenada);
+    });
+    grupo.addEventListener('mouseleave', ocultarDetallePunto);
+    grupo.addEventListener('focus', function() {
+      mostrarDetallePunto(coordenada);
+    });
+    grupo.addEventListener('blur', ocultarDetallePunto);
     var circulo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     circulo.setAttribute('cx', coordenada.x);
     circulo.setAttribute('cy', coordenada.y);
@@ -3139,7 +3231,6 @@ function renderizarGraficoVentas(tendencia) {
     }, coordenada.punto.label);
   });
 
-  contenedor.appendChild(svg);
 }
 
 function renderizarReportesAdmin(reporte) {
