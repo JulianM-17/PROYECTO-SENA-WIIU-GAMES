@@ -13,6 +13,7 @@ body {
   min-height: 100vh;
 }
 
+/* Estructura */
 .panel-contenedor {
   display: flex;
   min-height: 100vh;
@@ -318,7 +319,7 @@ body {
   white-space: nowrap;
 }
 
-/* Con el menú contraído no cabe el texto: el título se vuelve una línea separadora. */
+/* Menú lateral */
 @media (min-width: 769px) {
   .panel-contenedor.menu-colapsado .titulo-grupo-menu {
     width: 32px;
@@ -712,6 +713,7 @@ html[data-theme="light"] .titulo-grupo-menu {
   font-size: 9px;
 }
 
+/* Vistas */
 .seccion {
   display: none;
 }
@@ -879,6 +881,7 @@ html[data-theme="light"] .titulo-grupo-menu {
   padding: 20px;
 }
 
+/* Catálogos */
 .catalogos-admin-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1095,6 +1098,7 @@ html[data-theme="light"] .titulo-grupo-menu {
   text-decoration: underline;
 }
 
+/* Reportes */
 .grafico-simple {
   display: flex;
   flex-direction: column;
@@ -1365,6 +1369,7 @@ html[data-theme="light"] .titulo-grupo-menu {
   text-decoration: underline;
 }
 
+/* Tablas */
 .tabla-panel {
   width: 100%;
   table-layout: fixed;
@@ -1627,6 +1632,7 @@ html[data-theme="light"] .titulo-grupo-menu {
   text-overflow: ellipsis;
 }
 
+/* Inventario */
 .producto-inventario-fila {
   display: flex;
   min-width: 160px;
@@ -1838,6 +1844,7 @@ html[data-theme="light"] .titulo-grupo-menu {
   font-weight: 700;
 }
 
+/* Módulos */
 .cabecera-modulo {
   display: flex;
   justify-content: space-between;
@@ -1909,6 +1916,7 @@ html[data-theme="light"] .titulo-grupo-menu {
   color: #ff9b9b;
 }
 
+/* Filtros */
 .barra-filtros {
   display: flex;
   gap: 12px;
@@ -1938,6 +1946,7 @@ html[data-theme="light"] .titulo-grupo-menu {
   cursor: pointer;
 }
 
+/* Modales */
 .fondo-modal {
   position: fixed;
   top: 0;
@@ -3082,6 +3091,7 @@ html[data-theme="light"] .titulo-grupo-menu {
   }
 }
 
+/* Notificaciones */
 .contenedor-toast {
   position: fixed;
   bottom: 24px;
@@ -3147,7 +3157,7 @@ html[data-theme="light"] .titulo-grupo-menu {
   }
 }
 
-/* Alto contraste: formulario de nuevo pedido y confirmación de registro. */
+/* Alto contraste */
 body.a11y-mode-high-contrast .caja-modal.modal-pedidos {
   background: #101010 !important;
   border: 2px solid #ffff00 !important;
@@ -3201,7 +3211,7 @@ body.a11y-mode-high-contrast .toast-success .toast-icono {
   color: #ffff00 !important;
 }
 
-/* Tema claro del panel: solo colores, sin cambiar dimensiones ni posiciones. */
+/* Tema claro */
 html[data-theme="light"] body,
 body[data-theme="light"] {
   background-color: #f4f6fb;

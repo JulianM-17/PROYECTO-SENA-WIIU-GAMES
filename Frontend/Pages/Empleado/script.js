@@ -1,3 +1,4 @@
+// Panel de empleado
 const EMPLOYEE_API = "http://localhost:3000/api/employee";
 const PRODUCTS_PER_POS_PAGE = 8;
 const employeeState = {
@@ -275,6 +276,7 @@ function mostrarNotificaciones() {
   showEmployeeToast("No tienes notificaciones pendientes.", "info");
 }
 
+// API
 async function employeeRequest(path, options = {}) {
   const response = await fetch(`${EMPLOYEE_API}${path}`, {
     ...options,
@@ -364,6 +366,7 @@ function renderCategoryOptions() {
   if (categories.includes(selected)) select.value = selected;
 }
 
+// Punto de venta
 function getFilteredProducts() {
   const search = document.getElementById("buscadorPos").value
     .trim()
@@ -445,7 +448,7 @@ function renderProductCards() {
 }
 
 <<<<<<< Updated upstream
-// Muestra la primera, la última y las páginas cercanas a la actual; el resto se resume con "…".
+// Paginación POS
 function getPosPageNumbers(totalPages) {
   const pages = [];
   for (let page = 1; page <= totalPages; page++) {
@@ -642,7 +645,7 @@ function renderWarranties() {
   });
 }
 
-// "limited": columnas que solo crecen con el tiempo; muestran las más recientes.
+// Columnas del taller
 const WORKSHOP_COLUMNS = [
   { status: "Pendiente", description: "Equipos recibidos, esperando al técnico", tone: "naranja" },
   { status: "En proceso", description: "El técnico está trabajando en ellos", tone: "azul" },
@@ -652,7 +655,7 @@ const WORKSHOP_COLUMNS = [
 const WORKSHOP_COLUMN_LIMIT = 10;
 const expandedWorkshopColumns = new Set();
 
-// Cada estado solo puede avanzar al siguiente, igual que valida el servidor.
+// Estados del taller
 const WORKSHOP_FLOW = {
   Pendiente: { next: "En proceso", apiStatus: "EN PROCESO", action: "Iniciar reparación" },
   "En proceso": { next: "Completado", apiStatus: "COMPLETO", action: "Marcar como listo" },
@@ -688,7 +691,6 @@ function renderWorkshopOrders() {
   const board = document.getElementById("tableroTaller");
   const search = getWorkshopSearch();
 
-  // Al recargar datos, cada columna conserva su posición de scroll.
   const scrollByStatus = {};
   board.querySelectorAll(".columna-taller").forEach((column) => {
     scrollByStatus[column.dataset.status] =
@@ -879,6 +881,7 @@ function configurarTableroTaller() {
   });
 }
 
+// Carrito de venta
 function addProductToCart(productId) {
   const product = employeeState.products.find(
     (item) => Number(item.id) === productId,
@@ -1029,6 +1032,7 @@ function filtrarTablaGenerica(idTbody, texto) {
   });
 }
 
+// Formularios
 function createField(labelText, control) {
   const wrapper = document.createElement("div");
   const isCheckbox = control.type === "checkbox";
@@ -1461,6 +1465,7 @@ async function guardarRegistroEmpleado(event) {
   }
 }
 
+// Taller
 async function advanceWorkshopOrder(orderKey, button) {
   const order = findWorkshopOrder(orderKey);
   const flow = order && WORKSHOP_FLOW[order.status];
@@ -1474,7 +1479,6 @@ async function advanceWorkshopOrder(orderKey, button) {
     const endpoint = isAppointment
       ? `/workshop-appointments/${order.id}`
       : `/workshop-orders/${order.id}`;
-    // Las citas guardan el estado final como COMPLETADA; los servicios como COMPLETO.
     const status = isAppointment && flow.apiStatus === "COMPLETO"
       ? "COMPLETADA"
       : flow.apiStatus;
@@ -1492,6 +1496,7 @@ async function advanceWorkshopOrder(orderKey, button) {
   }
 }
 
+// Garantías
 function printWarranty(warrantyId) {
   const warranty = employeeState.warranties.find(
     (item) => Number(item.id) === warrantyId,

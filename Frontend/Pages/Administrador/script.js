@@ -1,12 +1,9 @@
-// Lógica del panel de administración
 
-// URL base del backend
+// Panel de administración
 var API_BASE = 'http://localhost:3000';
 
-// Variable para saber qué formulario modal está abierto
 var tipoModalActual = "";
 
-// Token de sesión (se obtiene del localStorage si existe)
 var sessionToken =
   localStorage.getItem('sessionToken') ||
   sessionStorage.getItem('sessionToken') ||
@@ -44,7 +41,7 @@ function mostrarToast(tipo, mensaje) {
   }, 3500);
 }
 
-// Navegación entre secciones
+// Navegación
 function cambiarPestana(idSeccion, botonClickeado) {
   var menuLateral = document.querySelector('.menu-lateral');
   if (menuLateral) menuLateral.classList.remove('menu-movil-abierto');
@@ -60,13 +57,11 @@ function cambiarPestana(idSeccion, botonClickeado) {
   var perfilUsuario = document.querySelector('.perfil-usuario');
   if (perfilUsuario) perfilUsuario.classList.remove('perfil-menu-abierto');
 
-  // 1. Ocultar todas las secciones
   var secciones = document.querySelectorAll('.seccion');
   for (var i = 0; i < secciones.length; i++) {
     secciones[i].classList.remove('visible');
   }
 
-  // 2. Mostrar la sección seleccionada
   var seccionDestino = document.getElementById(idSeccion);
   if (seccionDestino) {
     seccionDestino.classList.add('visible');
@@ -78,7 +73,6 @@ function cambiarPestana(idSeccion, botonClickeado) {
     });
   }
 
-  // 3. Resaltar en amarillo el botón activo en el menú lateral
   if (botonClickeado) {
     var botones = document.querySelectorAll('.boton-menu');
     for (var j = 0; j < botones.length; j++) {
@@ -100,7 +94,6 @@ function cambiarPestana(idSeccion, botonClickeado) {
     );
   }
 
-  // 4. Subir la vista al inicio del contenido
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -109,6 +102,7 @@ function irAVentasAdmin() {
   cambiarPestana('seccion-ventas', botonVentas);
 }
 
+// Reportes
 function cambiarPeriodoReporte(valor) {
   cargarReporteAdmin(valor);
 }
@@ -490,7 +484,7 @@ function filtrarEstadoTabla(idTbody, valor, indiceColumna) {
   actualizarPaginacionAdmin(tbody, true);
 }
 
-// Perfil, cierre de sesión y notificaciones
+// Perfil y sesión
 function toggleMenuPerfil() {
   var menu = document.getElementById('menuPerfil');
   var perfil = document.querySelector('.perfil-usuario');
@@ -508,7 +502,6 @@ async function cerrarSesion(evento) {
 
   mostrarToast('info', 'Cerrando sesión...');
 
-  // Notificar al backend para invalidar la sesión
   if (sessionToken) {
     fetch(API_BASE + '/api/session', {
       method: 'DELETE',
@@ -516,13 +509,11 @@ async function cerrarSesion(evento) {
     }).catch(function() {});
   }
 
-  // Limpiar tokens y datos guardados en el navegador
   localStorage.removeItem('sessionToken');
   sessionStorage.removeItem('sessionToken');
   sessionStorage.removeItem('wiiu_usuario_activo');
   localStorage.removeItem('wiiu_cart');
 
-  // Redirigir al Login después de una breve pausa para feedback
   setTimeout(function() {
     window.location.href = '../Login.html';
   }, 600);
@@ -915,7 +906,7 @@ function cargarNotificacionesAdmin() {
   });
 }
 
-// Formularios modales de registro y edición
+// Formularios
 var categoriasDisponibles = [];
 var marcasDisponibles = [];
 var categoriasCatalogoAdmin = [];
@@ -1947,7 +1938,7 @@ function formatearTelefonoClienteAdmin(valorId, prefijoId) {
   return digitos ? document.getElementById(prefijoId).value + ' ' + digitos : '';
 }
 
-// Funciones para marcar y limpiar errores visuales en los campos
+// Validación de formularios
 function marcarErrorCampo(input, mensaje) {
   if (!input) return;
   input.classList.add('campo-invalido');
@@ -3327,7 +3318,7 @@ function renderizarReportesAdmin(reporte) {
   }
 }
 
-// Cargar datos del panel desde el backend
+// Carga de datos
 var detalleVentaRequestId = 0;
 var detalleVentaActual = null;
 var resumenFinancieroActual = null;
@@ -3740,7 +3731,6 @@ function cargarDashboard() {
 
     detallesOrdenServicio.clear();
 
-    // Guardar colecciones para los selectores de los modales
     if (data.categories) categoriasDisponibles = data.categories;
     if (data.brands) marcasDisponibles = data.brands;
     if (data.clients) clientesDisponibles = data.clients;
@@ -3764,7 +3754,7 @@ function cargarDashboard() {
       inventoryBranchSelect.value = selectedBranchId;
     }
 
-    // Resumen de ventas y pedidos
+    // Resumen
     var el;
     el = document.getElementById('homeVentasTotales');
     if (el) el.textContent = '$ ' + Number(data.summary.salesTotal || 0).toLocaleString('es-CO');
@@ -3835,7 +3825,7 @@ function cargarDashboard() {
       }
     }
 
-    // Pedidos registrados
+    // Pedidos
     var pedidosInicio = Array.isArray(data.orders) ? data.orders : [];
     var botonVerVentasHome = document.getElementById('pedidosVerVentasHome');
     if (botonVerVentasHome) botonVerVentasHome.hidden = pedidosInicio.length <= elementosPorPaginaAdmin;
@@ -3950,7 +3940,6 @@ function cargarDashboard() {
           : '';
         return '<td><div class="producto-inventario-fila">' + imagePreview + '<strong>' + escaparHtmlAdmin(row.name) + '</strong></div></td><td>' + escaparHtmlAdmin(row.sku) + '</td><td>' + escaparHtmlAdmin(row.category) + '</td><td>$ ' + Number(row.price).toLocaleString('es-CO') + '</td><td>' + stockTexto + '</td><td>' + escaparHtmlAdmin(row.warranty || '12 Meses') + '</td><td><span class="' + estadoClase + '">' + estadoTexto + '</span></td><td>' + editButton + '<button class="boton-icono ' + (productoActivo ? 'rojo' : 'reactivar') + '" type="button" title="' + actionLabel + ' producto" aria-label="' + actionLabel + ' ' + escaparHtmlAdmin(row.name) + '" onclick="cambiarEstadoProductoAdmin(' + productId + ', \'' + nextStatus + '\')"><i class="fi ' + actionIcon + '"></i></button></td>';
       });
-      // Actualizar tarjetas de inventario
       el = document.getElementById('invTotalProductos');
       if (el) el.textContent = data.inventory.length + ' items';
 
@@ -4164,7 +4153,7 @@ function cargarDashboard() {
       if (el) el.textContent = usuariosNuevos;
     }
 
-    // Reseñas (tabla resenas; el texto lo escriben los clientes, por eso se escapa)
+    // Reseñas
     var resenas = Array.isArray(data.reviews) ? data.reviews : [];
     var tbodyResenas = document.getElementById('tablaResenasBody');
     if (tbodyResenas && resenas.length === 0) {
@@ -4190,7 +4179,6 @@ function cargarDashboard() {
     if (el) el.textContent = resenas.length;
     el = document.getElementById('resPromedio');
     if (el) {
-      // El promedio solo cuenta las reseñas publicadas, igual que en la tienda.
       var resenasPublicadas = resenas.filter(function(row) { return row.status !== 'SUSPENDIDO'; });
       var sumaEstrellas = resenasPublicadas.reduce(function(total, row) { return total + (Number(row.rating) || 0); }, 0);
       el.textContent = (resenasPublicadas.length ? sumaEstrellas / resenasPublicadas.length : 0).toFixed(1) + ' ★';
@@ -4198,7 +4186,7 @@ function cargarDashboard() {
     el = document.getElementById('resVerificadas');
     if (el) el.textContent = resenas.filter(function(row) { return Boolean(row.verified); }).length;
 
-    // Resumen financiero del mes
+    // Resumen financiero
     resumenFinancieroActual = data.summary.monthlyFinancial;
     if (!resumenFinancieroActual) {
       console.error('El backend no devolvió summary.monthlyFinancial.');
@@ -4239,14 +4227,13 @@ function cargarDashboard() {
   });
 }
 
-// Renderizar filas de las tablas
+// Tablas
 function poblarTabla(idTbody, datos, generarFila) {
   var tbody = document.getElementById(idTbody);
   if (!tbody) return;
 
   if (!datos || datos.length === 0) return;
 
-  // Limpiar la tabla (quitar mensajes de "No hay registros")
   tbody.innerHTML = '';
 
   for (var i = 0; i < datos.length; i++) {
@@ -4269,7 +4256,7 @@ function aplicarEtiquetasMoviles(fila) {
   });
 }
 
-// Guardar datos de los formularios
+// Guardado
 async function subirImagenProducto(file) {
   var response = await fetch(API_BASE + '/api/admin/product-images', {
     method: 'POST',
@@ -4347,7 +4334,6 @@ async function guardarDatos(evento) {
   var metodo = 'POST';
   var payload = {};
 
-  // Validaciones específicas del módulo actual
   if (tipoModalActual === 'inventario') {
     var imagenPrincipal = document.getElementById('campo_imagen_principal');
     var imagen2 = document.getElementById('campo_imagen_2');
@@ -4802,7 +4788,7 @@ async function guardarDatos(evento) {
     if (response.ok && data.ok) {
       mostrarToast('success', '✅ ' + (data.message || 'Registro guardado exitosamente'));
       cerrarModal();
-      cargarDashboard(); // Recargar datos frescos desde MySQL
+      cargarDashboard();
     } else {
       mostrarErroresRespuestaModal(data);
     }
@@ -4817,7 +4803,7 @@ async function guardarDatos(evento) {
   });
 }
 
-// Acciones de las tablas
+// Acciones de tabla
 async function cambiarEstadoUsuarioAdmin(id, status) {
   var suspension = status === 'INACTIVO';
   var pregunta = suspension
@@ -4972,7 +4958,6 @@ function insertarFila(idTbody, contenidoHtml) {
   var tbody = document.getElementById(idTbody);
   if (!tbody) return;
 
-  // Si existe el mensaje de "No hay registros", lo eliminamos primero
   var vacio = tbody.querySelector('.texto-vacio');
   if (vacio) {
     tbody.innerHTML = "";
@@ -4999,7 +4984,7 @@ async function eliminarFila(boton) {
   }
 }
 
-// Eliminar producto de la BD (soft-delete)
+// Eliminación de productos
 async function anularVentaAdmin(id) {
   var saleId = Number(id);
   if (!Number.isSafeInteger(saleId) || saleId <= 0) {
@@ -5231,7 +5216,7 @@ function configurarOrdenamientoTodasLasTablas() {
   });
 }
 
-// Copias de seguridad
+// Respaldos
 function formatearTamanoBackup(bytes) {
   var valor = Number(bytes) || 0;
   if (valor < 1024) return valor + ' B';
@@ -5322,7 +5307,6 @@ function cargarBackups() {
         var fecha = new Date(backup.createdAt);
 
         var celdaNombre = document.createElement('td');
-        // Los "backup_pre_restore" los crea el sistema solo, justo antes de cada restauración.
         var esPreRestauracion = /^backup_pre_restore_/.test(backup.filename);
         var tipoBackup = document.createElement('span');
         tipoBackup.className = esPreRestauracion ? 'etiqueta-naranja' : 'etiqueta-verde';
@@ -5430,7 +5414,6 @@ async function restaurarBackup(filename) {
     { titulo: 'Restaurar respaldo', textoConfirmar: 'Sí, restaurar' }
   ))) return;
 
-  // Evita lanzar dos restauraciones seguidas mientras la primera está en curso.
   var botonesBackup = document.querySelectorAll('#tablaBackupsBody .boton-backup');
   botonesBackup.forEach(function(boton) { boton.disabled = true; });
   mostrarToast('info', 'Restaurando respaldo, no cierres esta página...');
@@ -5488,7 +5471,7 @@ async function eliminarBackup(filename) {
     });
 }
 
-// Inicializar el panel
+// Inicialización
 document.addEventListener('DOMContentLoaded', function() {
   configurarMenuLateral();
   window.matchMedia('(max-width: 768px)').addEventListener('change', configurarMenuLateral);

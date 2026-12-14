@@ -11,6 +11,7 @@ body {
   min-height: 100vh;
 }
 
+/* Estructura */
 .panel-empleado {
   display: flex;
   min-height: 100vh;
@@ -309,6 +310,7 @@ body {
   margin: 4px 0;
 }
 
+/* Área de trabajo */
 .contenido-empleado {
   flex: 1;
   display: flex;
@@ -411,6 +413,7 @@ body {
   display: block;
 }
 
+/* Punto de venta */
 .layout-pos {
   display: grid;
   grid-template-columns: 1.8fr 1.2fr;
@@ -579,6 +582,7 @@ body {
   background-color: #d9911a;
 }
 
+/* Secciones */
 .cabecera-modulo {
   margin-bottom: 20px;
 }
@@ -730,6 +734,7 @@ body {
   padding: 40px !important;
 }
 
+/* Formularios */
 .fondo-modal-empleado {
   position: fixed;
   top: 0;
@@ -1144,6 +1149,7 @@ body.a11y-mode-dark-mode .btn-cancelar-modal {
   }
 }
 
+/* Catálogo POS */
 .caja-vacia-pos.productos-pos-lista {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
@@ -1211,7 +1217,7 @@ body.a11y-mode-dark-mode .btn-cancelar-modal {
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
 }
 
-/* Nombre siempre en 2 líneas y categoría en 1, para que todas las tarjetas midan lo mismo. */
+/* Tarjetas de producto */
 .producto-pos-card strong {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -1508,7 +1514,7 @@ html[data-theme="dark"] .seccion-vista {
 }
 
 <<<<<<< Updated upstream
-/* Tablero de recepción de taller */
+/* Taller */
 .barra-tablero-taller {
   display: flex;
   align-items: center;
@@ -1546,8 +1552,6 @@ html[data-theme="dark"] .seccion-vista {
   --color-columna: #f5a623;
   display: flex;
   flex-direction: column;
-  /* Altura fija: si hay muchas tarjetas, la columna se desplaza por dentro
-     y la página no crece. */
   height: max(360px, calc(100vh - 260px));
   height: max(360px, calc(100dvh - 260px));
   background-color: #eef2f7;
