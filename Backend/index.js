@@ -431,6 +431,7 @@ function resetSchemaChecks() {
   customerPostalCodeSchemaPromise = null;
   promotionCodeSchemaPromise = null;
   reviewStatusSchemaPromise = null;
+  cartSchemaPromise = null;
 }
 
 async function applyBackup(connection, backup) {
@@ -810,6 +811,158 @@ function requireUserSession(req, res, next) {
   req.sessionToken = token;
   return next();
 }
+
+let cartSchemaPromise;
+async function ensureCartSchema() {
+  if (!cartSchemaPromise) {
+    cartSchemaPromise = (async () => {
+      const [columns] = await pool.query(
+        "SHOW COLUMNS FROM carrito LIKE 'cantidad'",
+      );
+      if (!columns.length) {
+        await pool.query(
+          "ALTER TABLE carrito ADD COLUMN cantidad INT NOT NULL DEFAULT 1 AFTER id_producto",
+        );
+      }
+    })();
+  }
+
+  try {
+    await cartSchemaPromise;
+  } catch (error) {
+    cartSchemaPromise = null;
+    throw error;
+  }
+}
+
+app.get("/api/cart", requireUserSession, async (req, res) => {
+  try {
+    await ensureCartSchema();
+    const [rows] = await pool.query(
+      `SELECT
+         p.id_producto AS productId,
+         p.nombre AS name,
+         p.precio AS price,
+         p.imagen_prin AS imageUrl,
+         c.cantidad AS quantity,
+         COALESCE(i.stock_total, 0) AS stock
+       FROM carrito c
+       INNER JOIN producto p ON p.id_producto = c.id_producto
+       LEFT JOIN (
+         SELECT i.id_producto, SUM(i.stock) AS stock_total
+         FROM inventario i
+         INNER JOIN sucursal s ON s.id_sucursal = i.id_sucursal
+         WHERE s.estado = 'ACTIVO'
+         GROUP BY i.id_producto
+       ) i ON i.id_producto = p.id_producto
+       WHERE c.id_usuario = ? AND p.estado = 'ACTIVO'
+       ORDER BY c.id_carrito`,
+      [req.userId],
+    );
+
+    const cart = rows.map((item) => ({
+      productId: String(item.productId),
+      name: String(item.name),
+      price: Number(item.price),
+      imageUrl: String(item.imageUrl || "../Assets/lenovolegion.webp"),
+      quantity: Number(item.quantity),
+      stock: Number(item.stock),
+    }));
+    return res.json({ ok: true, cart });
+  } catch (error) {
+    console.error("Error obteniendo el carrito:", error);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudo cargar el carrito guardado.",
+    });
+  }
+});
+
+app.put("/api/cart", requireUserSession, async (req, res) => {
+  const connection = await pool.getConnection();
+  try {
+    await ensureCartSchema();
+    const items = Array.isArray(req.body?.items) ? req.body.items : null;
+    if (!items) {
+      return res.status(400).json({
+        ok: false,
+        message: "El carrito debe incluir una lista de productos.",
+      });
+    }
+
+    await connection.beginTransaction();
+    await connection.query("DELETE FROM carrito WHERE id_usuario = ?", [
+      req.userId,
+    ]);
+
+    for (const item of items) {
+      const productId = Number(item.productId);
+      const quantity = Math.floor(Number(item.quantity));
+      if (
+        !Number.isSafeInteger(productId) ||
+        productId <= 0 ||
+        !Number.isSafeInteger(quantity) ||
+        quantity < 1
+      ) {
+        throw Object.assign(new Error("Hay datos inválidos en el carrito."), {
+          statusCode: 400,
+        });
+      }
+
+      const [productRows] = await connection.query(
+        `SELECT p.id_producto,
+                COALESCE(i.stock_total, 0) AS stock
+         FROM producto p
+         LEFT JOIN (
+           SELECT i.id_producto, SUM(i.stock) AS stock_total
+           FROM inventario i
+           INNER JOIN sucursal s ON s.id_sucursal = i.id_sucursal
+           WHERE s.estado = 'ACTIVO'
+           GROUP BY i.id_producto
+         ) i ON i.id_producto = p.id_producto
+         WHERE p.id_producto = ? AND p.estado = 'ACTIVO'`,
+        [productId],
+      );
+      if (!productRows.length) {
+        throw Object.assign(new Error("Uno de los productos ya no está disponible."), {
+          statusCode: 400,
+        });
+      }
+      const stock = Number(productRows[0].stock);
+      if (quantity > stock) {
+        throw Object.assign(
+          new Error(`Solo hay ${stock} unidades disponibles.`),
+          { statusCode: 400, stock },
+        );
+      }
+
+      await connection.query(
+        `INSERT INTO carrito (id_usuario, id_producto, cantidad)
+         VALUES (?, ?, ?)`,
+        [req.userId, productId, quantity],
+      );
+    }
+
+    await connection.commit();
+    return res.json({ ok: true });
+  } catch (error) {
+    await connection.rollback().catch(() => {});
+    if (error.statusCode === 400) {
+      return res.status(400).json({
+        ok: false,
+        message: error.message,
+        stock: error.stock,
+      });
+    }
+    console.error("Error guardando el carrito:", error);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudo guardar el carrito.",
+    });
+  } finally {
+    connection.release();
+  }
+});
 
 function crearTokenSesion(userId) {
   const now = Date.now();

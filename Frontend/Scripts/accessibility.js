@@ -842,11 +842,7 @@
         sessionStorage.removeItem("wiiu_usuario_activo");
         sessionStorage.removeItem("sessionToken");
         localStorage.removeItem("sessionToken");
-        if (window.WiiUGamesCart) {
-          window.WiiUGamesCart.clear();
-        } else {
-          localStorage.removeItem("wiiu_cart");
-        }
+        // El carrito queda guardado por usuario para restaurarlo al volver a iniciar sesión.
         window.location.href = loginDestination;
       });
 

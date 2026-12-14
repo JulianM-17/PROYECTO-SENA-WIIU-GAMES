@@ -342,6 +342,7 @@ CREATE TABLE carrito (
     id_carrito INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     id_usuario INT NOT NULL,
     id_producto INT NOT NULL,
+    cantidad INT NOT NULL DEFAULT 1,
     UNIQUE (id_usuario, id_producto),
     FOREIGN KEY (id_usuario)
         REFERENCES usuario (id_usuario),

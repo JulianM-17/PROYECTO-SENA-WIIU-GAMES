@@ -1,26 +1,28 @@
 (() => {
-  const STORAGE_KEY = "wiiu_cart";
+  const LEGACY_STORAGE_KEY = "wiiu_cart";
 
-  function isSessionActive() {
+  function getActiveUser() {
     try {
-      const activeUser = JSON.parse(
+      return JSON.parse(
         sessionStorage.getItem("wiiu_usuario_activo") || "null",
       );
-      return Boolean(activeUser?.token);
     } catch (error) {
-      return false;
+      return null;
     }
   }
 
+  function getStorageKey() {
+    const activeUser = getActiveUser();
+    const userId = String(activeUser?.id || activeUser?.correo || "").trim();
+    return userId ? `wiiu_cart_${userId}` : LEGACY_STORAGE_KEY;
+  }
+
+  function isSessionActive() {
+    return Boolean(getActiveUser()?.token);
+  }
+
   function requireSession() {
-    let activeUser;
-    try {
-      activeUser = JSON.parse(
-        sessionStorage.getItem("wiiu_usuario_activo") || "null",
-      );
-    } catch (error) {
-      console.error("No se pudo validar la sesión para agregar al carrito:", error);
-    }
+    const activeUser = getActiveUser();
 
     if (activeUser?.token) return true;
 
@@ -46,21 +48,50 @@
   }
 
   function read() {
-    if (!isSessionActive()) {
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch (error) {
-        console.error("No se pudo limpiar el carrito de invitado:", error);
-      }
-      updateCount([]);
-      return [];
-    }
+    if (!isSessionActive()) return [];
     try {
-      const cart = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const storageKey = getStorageKey();
+      let cart = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      if (!Array.isArray(cart)) cart = [];
+
+      if (storageKey !== LEGACY_STORAGE_KEY) {
+        const legacyCart = JSON.parse(
+          localStorage.getItem(LEGACY_STORAGE_KEY) || "[]",
+        );
+        if (Array.isArray(legacyCart) && legacyCart.length && cart.length === 0) {
+          cart = legacyCart;
+          localStorage.setItem(storageKey, JSON.stringify(cart));
+          localStorage.removeItem(LEGACY_STORAGE_KEY);
+        }
+      }
       return Array.isArray(cart) ? cart : [];
     } catch (error) {
       console.error("No se pudo leer el carrito guardado:", error);
       return [];
+    }
+  }
+
+  async function syncServer(cart) {
+    const activeUser = getActiveUser();
+    if (!activeUser?.token) return;
+    if (String(activeUser.token).startsWith("token_")) return;
+
+    try {
+      await fetch("http://localhost:3000/api/cart", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${activeUser.token}`,
+        },
+        body: JSON.stringify({
+          items: cart.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+          })),
+        }),
+      });
+    } catch (error) {
+      console.error("No se pudo sincronizar el carrito:", error);
     }
   }
 
@@ -69,9 +100,10 @@
       requireSession();
       return;
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+    localStorage.setItem(getStorageKey(), JSON.stringify(cart));
     updateCount(cart);
     window.dispatchEvent(new CustomEvent("wiiu-cart-change", { detail: cart }));
+    void syncServer(cart);
   }
 
   function updateCount(cart = read()) {
@@ -174,6 +206,40 @@
     write([]);
   }
 
+  async function loadServerCart() {
+    const activeUser = getActiveUser();
+    if (!activeUser?.token) {
+      updateCount([]);
+      return;
+    }
+    if (String(activeUser.token).startsWith("token_")) {
+      updateCount(read());
+      return;
+    }
+
+    try {
+      const response = await fetch("http://localhost:3000/api/cart", {
+        headers: { Authorization: `Bearer ${activeUser.token}` },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) return;
+
+      const serverCart = Array.isArray(data.cart) ? data.cart : [];
+      const localCart = read();
+      if (serverCart.length) {
+        localStorage.setItem(getStorageKey(), JSON.stringify(serverCart));
+        updateCount(serverCart);
+        window.dispatchEvent(
+          new CustomEvent("wiiu-cart-change", { detail: serverCart }),
+        );
+      } else if (localCart.length) {
+        await syncServer(localCart);
+      }
+    } catch (error) {
+      console.error("No se pudo cargar el carrito guardado:", error);
+    }
+  }
+
   window.WiiUGamesCart = {
     read,
     add,
@@ -182,9 +248,15 @@
     clear,
     updateCount,
     requireSession,
+    loadServerCart,
   };
-  document.addEventListener("DOMContentLoaded", () => updateCount());
+  document.addEventListener("DOMContentLoaded", () => {
+    updateCount(read());
+    void loadServerCart();
+  });
   window.addEventListener("storage", (event) => {
-    if (event.key === STORAGE_KEY) updateCount();
+    if (event.key === getStorageKey() || event.key === LEGACY_STORAGE_KEY) {
+      updateCount(read());
+    }
   });
 })();
