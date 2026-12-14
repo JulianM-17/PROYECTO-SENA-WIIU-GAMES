@@ -989,7 +989,7 @@ function renderizarCatalogoAdmin(tipo) {
     var accionEstado = activo ? 'INACTIVO' : 'ACTIVO';
     var textoEstado = activo ? 'Activo' : 'Suspendido';
     var textoAccion = activo ? 'Suspender' : 'Reactivar';
-    var claseAccion = activo ? ' rojo' : '';
+    var claseAccion = activo ? ' rojo' : ' reactivar';
     var iconoAccion = activo ? 'fi-rr-ban' : 'fi-rr-refresh';
 
     return '<tr>' +
@@ -997,7 +997,7 @@ function renderizarCatalogoAdmin(tipo) {
       '<td>' + (descripcion || '—') + '</td>' +
       '<td><span class="estado-catalogo-admin ' + (activo ? 'activo' : 'inactivo') + '">' + textoEstado + '</span></td>' +
       '<td><div class="acciones-catalogo-admin">' +
-        '<button class="boton-icono" type="button" title="Editar ' + nombre + '" aria-label="Editar ' + nombre + '" data-catalogo-accion="editar" data-id="' + id + '"><i class="fi fi-rr-edit" aria-hidden="true"></i></button>' +
+        '<button class="boton-icono editar" type="button" title="Editar ' + nombre + '" aria-label="Editar ' + nombre + '" data-catalogo-accion="editar" data-id="' + id + '"><i class="fi fi-rr-edit" aria-hidden="true"></i></button>' +
         '<button class="boton-icono' + claseAccion + '" type="button" title="' + textoAccion + ' ' + nombre + '" aria-label="' + textoAccion + ' ' + nombre + '" data-catalogo-accion="estado" data-id="' + id + '" data-estado="' + accionEstado + '"><i class="fi ' + iconoAccion + '" aria-hidden="true"></i></button>' +
       '</div></td>' +
     '</tr>';
@@ -2545,6 +2545,20 @@ function nombreEstadoCitaAdmin(status) {
   return estados[status] || status || 'Sin estado';
 }
 
+function crearEtiquetaEstadoServicioAdmin(status, label) {
+  var estado = String(status || '').trim().toUpperCase();
+  var clase = ['COMPLETO', 'COMPLETADA', 'COMPLETADO'].includes(estado)
+    ? 'etiqueta-verde'
+    : ['CANCELADO', 'CANCELADA'].includes(estado)
+      ? 'etiqueta-rojo'
+      : estado === 'EN PROCESO'
+        ? 'etiqueta-naranja'
+        : 'etiqueta-azul';
+  return '<span class="' + clase + '">' +
+    escaparHtmlAdmin(label || status || 'Sin estado') +
+    '</span>';
+}
+
 function mostrarDetalleOrdenServicio(tipo, id, source) {
   var orden = detallesOrdenServicio.get(tipo + ':' + (source || 'service') + ':' + id);
   var dialogo = document.getElementById('modalDetalleServicio');
@@ -3669,7 +3683,7 @@ function cargarDashboard() {
             : 'etiqueta-naranja';
         var cliente = [row.nombre, row.apellido].filter(Boolean).join(' ');
         var botonAnular = estado === 'ANULADA'
-          ? '<button type="button" class="boton-icono" disabled title="La venta ya está anulada" aria-label="Venta anulada"><i class="fi fi-rr-ban"></i></button>'
+          ? '<button type="button" class="boton-icono rojo" disabled title="La venta ya está anulada" aria-label="Venta anulada"><i class="fi fi-rr-ban"></i></button>'
           : '<button type="button" class="boton-icono rojo" title="Anular venta" aria-label="Anular venta #' +
             escaparHtmlAdmin(row.id_venta) + '" onclick="anularVentaAdmin(' + saleId +
             ')"><i class="fi fi-rr-ban"></i></button>';
@@ -3681,8 +3695,8 @@ function cargarDashboard() {
           '<td><div class="acciones-venta">' +
           '<button type="button" class="btn-mas-informacion" aria-label="Ver detalle de venta #' +
           escaparHtmlAdmin(row.id_venta) + '" title="Ver detalle" onclick="mostrarDetalleVenta(' +
-          saleId + ')"><i class="fi fi-rr-eye" aria-hidden="true"></i> Ver</button>' +
-          '<button type="button" class="boton-icono" title="Editar datos de venta" aria-label="Editar datos de venta #' +
+          saleId + ')"><i class="fi fi-rr-eye" aria-hidden="true"></i></button>' +
+          '<button type="button" class="boton-icono editar" title="Editar datos de venta" aria-label="Editar datos de venta #' +
           escaparHtmlAdmin(row.id_venta) + '" onclick="mostrarDetalleVenta(' + saleId +
           ', true)"><i class="fi fi-rr-edit"></i></button>' + botonAnular +
           '</div></td>';
@@ -3727,9 +3741,9 @@ function cargarDashboard() {
         var actionLabel = productoActivo ? 'Suspender' : 'Reactivar';
         var actionIcon = productoActivo ? 'fi-rr-ban' : 'fi-rr-refresh';
         var editButton = productoActivo
-          ? '<button class="boton-icono" type="button" title="Editar" aria-label="Editar ' + escaparHtmlAdmin(row.name) + '" onclick="abrirModal(\'inventario\', ' + productId + ')"><i class="fi fi-rr-edit"></i></button>'
+          ? '<button class="boton-icono editar" type="button" title="Editar" aria-label="Editar ' + escaparHtmlAdmin(row.name) + '" onclick="abrirModal(\'inventario\', ' + productId + ')"><i class="fi fi-rr-edit"></i></button>'
           : '';
-        return '<td><strong>' + escaparHtmlAdmin(row.name) + '</strong></td><td>' + escaparHtmlAdmin(row.sku) + '</td><td>' + escaparHtmlAdmin(row.category) + '</td><td>$ ' + Number(row.price).toLocaleString('es-CO') + '</td><td>' + stockTexto + '</td><td>' + escaparHtmlAdmin(row.warranty || '12 Meses') + '</td><td><span class="' + estadoClase + '">' + estadoTexto + '</span></td><td>' + editButton + '<button class="boton-icono ' + (productoActivo ? 'rojo' : '') + '" type="button" title="' + actionLabel + ' producto" aria-label="' + actionLabel + ' ' + escaparHtmlAdmin(row.name) + '" onclick="cambiarEstadoProductoAdmin(' + productId + ', \'' + nextStatus + '\')"><i class="fi ' + actionIcon + '"></i></button></td>';
+        return '<td><strong>' + escaparHtmlAdmin(row.name) + '</strong></td><td>' + escaparHtmlAdmin(row.sku) + '</td><td>' + escaparHtmlAdmin(row.category) + '</td><td>$ ' + Number(row.price).toLocaleString('es-CO') + '</td><td>' + stockTexto + '</td><td>' + escaparHtmlAdmin(row.warranty || '12 Meses') + '</td><td><span class="' + estadoClase + '">' + estadoTexto + '</span></td><td>' + editButton + '<button class="boton-icono ' + (productoActivo ? 'rojo' : 'reactivar') + '" type="button" title="' + actionLabel + ' producto" aria-label="' + actionLabel + ' ' + escaparHtmlAdmin(row.name) + '" onclick="cambiarEstadoProductoAdmin(' + productId + ', \'' + nextStatus + '\')"><i class="fi ' + actionIcon + '"></i></button></td>';
       });
       // Actualizar tarjetas de inventario
       el = document.getElementById('invTotalProductos');
@@ -3858,9 +3872,9 @@ function cargarDashboard() {
       poblarTabla('tablaMantenimientosBody', maintenanceRows, function(row) {
         if (row.source === 'appointment') {
           var precioCita = row.price == null ? 'Pendiente' : '$ ' + Number(row.price).toLocaleString('es-CO');
-          return '<td><strong>' + escaparHtmlAdmin(row.reference) + '</strong></td><td>' + escaparHtmlAdmin(row.equipment) + '</td><td>' + escaparHtmlAdmin(row.client) + '</td><td>' + escaparHtmlAdmin(row.appointmentDate) + '</td><td>' + escaparHtmlAdmin(precioCita) + '</td><td>' + escaparHtmlAdmin(row.tech || 'Sin asignar') + '</td><td>' + escaparHtmlAdmin(nombreEstadoCitaAdmin(row.status)) + '</td><td class="acciones-servicio">' + crearDetalleOrdenServicio(row, 'mantenimientos') + '</td>';
+          return '<td><strong>' + escaparHtmlAdmin(row.reference) + '</strong></td><td>' + escaparHtmlAdmin(row.equipment) + '</td><td>' + escaparHtmlAdmin(row.client) + '</td><td>' + escaparHtmlAdmin(row.appointmentDate) + '</td><td>' + escaparHtmlAdmin(precioCita) + '</td><td>' + escaparHtmlAdmin(row.tech || 'Sin asignar') + '</td><td>' + crearEtiquetaEstadoServicioAdmin(row.status, nombreEstadoCitaAdmin(row.status)) + '</td><td class="acciones-servicio">' + crearDetalleOrdenServicio(row, 'mantenimientos') + '</td>';
         }
-        return '<td><strong>' + escaparHtmlAdmin(row.maintenanceOrder) + '</strong></td><td>' + escaparHtmlAdmin(row.equipment) + '</td><td>' + escaparHtmlAdmin(row.client) + '</td><td>' + escaparHtmlAdmin(row.createdAt) + '</td><td>$ ' + Number(row.cost).toLocaleString('es-CO') + '</td><td>' + escaparHtmlAdmin(row.tech || 'No asignado') + '</td><td>' + escaparHtmlAdmin(row.status) + '</td><td class="acciones-servicio">' + crearDetalleOrdenServicio(row, 'mantenimientos') + '</td>';
+        return '<td><strong>' + escaparHtmlAdmin(row.maintenanceOrder) + '</strong></td><td>' + escaparHtmlAdmin(row.equipment) + '</td><td>' + escaparHtmlAdmin(row.client) + '</td><td>' + escaparHtmlAdmin(row.createdAt) + '</td><td>$ ' + Number(row.cost).toLocaleString('es-CO') + '</td><td>' + escaparHtmlAdmin(row.tech || 'No asignado') + '</td><td>' + crearEtiquetaEstadoServicioAdmin(row.status, row.status) + '</td><td class="acciones-servicio">' + crearDetalleOrdenServicio(row, 'mantenimientos') + '</td>';
       });
     }
 
@@ -3893,7 +3907,7 @@ function cargarDashboard() {
       poblarTabla('tablaDescuentosBody', data.discounts, function(row) {
         var estadoClase = row.status === 'Activo' ? 'etiqueta-verde' : 'etiqueta-rojo';
         var discountId = Number(row.id);
-        return '<td><strong>' + escaparHtmlAdmin(row.code) + '</strong></td><td>Porcentaje</td><td>' + escaparHtmlAdmin(row.percent) + '</td><td>' + escaparHtmlAdmin(row.starts || '') + '</td><td>' + escaparHtmlAdmin(row.expires) + '</td><td><span class="' + estadoClase + '">' + escaparHtmlAdmin(row.status) + '</span></td><td><button class="boton-icono" type="button" title="Editar descuento" aria-label="Editar descuento ' + escaparHtmlAdmin(row.code) + '" onclick="abrirModal(\'descuentos\', ' + discountId + ')"><i class="fi fi-rr-edit"></i></button><button class="boton-icono rojo" type="button" title="Suspender descuento" aria-label="Suspender descuento ' + escaparHtmlAdmin(row.code) + '" onclick="suspenderDescuentoAdmin(' + discountId + ')"><i class="fi fi-rr-ban"></i></button></td>';
+        return '<td><strong>' + escaparHtmlAdmin(row.code) + '</strong></td><td>Porcentaje</td><td>' + escaparHtmlAdmin(row.percent) + '</td><td>' + escaparHtmlAdmin(row.starts || '') + '</td><td>' + escaparHtmlAdmin(row.expires) + '</td><td><span class="' + estadoClase + '">' + escaparHtmlAdmin(row.status) + '</span></td><td><button class="boton-icono editar" type="button" title="Editar descuento" aria-label="Editar descuento ' + escaparHtmlAdmin(row.code) + '" onclick="abrirModal(\'descuentos\', ' + discountId + ')"><i class="fi fi-rr-edit"></i></button><button class="boton-icono rojo" type="button" title="Suspender descuento" aria-label="Suspender descuento ' + escaparHtmlAdmin(row.code) + '" onclick="suspenderDescuentoAdmin(' + discountId + ')"><i class="fi fi-rr-ban"></i></button></td>';
       });
       el = document.getElementById('descActivos');
       if (el) el.textContent = data.discounts.filter(function(row) {
@@ -3910,7 +3924,7 @@ function cargarDashboard() {
         var fechaRegistro = row.createdAt || 'N/A';
         var botonEstado = esCuentaActual
           ? '<button class="boton-icono" type="button" disabled title="No puedes suspender tu propia cuenta"><i class="fi fi-rr-ban"></i></button>'
-          : '<button class="boton-icono ' + (activo ? 'rojo' : '') + '" type="button" title="' +
+          : '<button class="boton-icono ' + (activo ? 'rojo' : 'reactivar') + '" type="button" title="' +
             (activo ? 'Suspender usuario' : 'Reactivar usuario') +
             '" aria-label="' + (activo ? 'Suspender usuario' : 'Reactivar usuario') +
             '" onclick="cambiarEstadoUsuarioAdmin(' + id + ', \'' +
@@ -3926,7 +3940,7 @@ function cargarDashboard() {
           '<td><span class="' + (activo ? 'etiqueta-verde' : 'etiqueta-rojo') + '">' +
             (activo ? 'Activo' : 'Suspendido') + '</span></td>' +
           '<td>' + escaparHtmlAdmin(fechaRegistro) + '</td>' +
-          '<td><button class="boton-icono" type="button" title="Editar usuario" aria-label="Editar usuario" onclick="abrirModal(\'clientes\', ' +
+          '<td><button class="boton-icono editar" type="button" title="Editar usuario" aria-label="Editar usuario" onclick="abrirModal(\'clientes\', ' +
             id + ')"><i class="fi fi-rr-edit"></i></button>' + botonEstado + '</td>';
       });
 
@@ -3965,7 +3979,7 @@ function cargarDashboard() {
         '<td>' + escaparHtmlAdmin(row.comment || '') + '</td>' +
         '<td>' + escaparHtmlAdmin(row.date || '') + '</td>' +
         '<td><span class="' + (resenaActiva ? 'etiqueta-verde' : 'etiqueta-rojo') + '">' + (resenaActiva ? 'Publicada' : 'Suspendida') + '</span></td>' +
-        '<td><button class="boton-icono ' + (resenaActiva ? 'rojo' : '') + '" type="button" title="' + accion + ' reseña" aria-label="' + accion + ' reseña RES-' + id + '" onclick="cambiarEstadoResenaAdmin(' + id + ', \'' + siguienteEstado + '\')"><i class="fi ' + (resenaActiva ? 'fi-rr-ban' : 'fi-rr-refresh') + '"></i></button></td>';
+        '<td><button class="boton-icono ' + (resenaActiva ? 'rojo' : 'reactivar') + '" type="button" title="' + accion + ' reseña" aria-label="' + accion + ' reseña RES-' + id + '" onclick="cambiarEstadoResenaAdmin(' + id + ', \'' + siguienteEstado + '\')"><i class="fi ' + (resenaActiva ? 'fi-rr-ban' : 'fi-rr-refresh') + '"></i></button></td>';
     });
     el = document.getElementById('resTotal');
     if (el) el.textContent = resenas.length;
