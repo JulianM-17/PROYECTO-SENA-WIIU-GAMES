@@ -1356,6 +1356,9 @@ function abrirModal(tipo, productoId) {
     `;
   } else if (tipo === 'inventario') {
     var producto = productoInventarioEdicion;
+    var imagenPrincipalInicial = producto
+      ? producto.imageUrl
+      : '../Assets/lenovolegion.webp';
     var categorias = categoriasDisponibles.length > 0
       ? categoriasDisponibles.map(function(cat) { return cat.nombre_cat; })
       : ['Periféricos', 'Portátiles', 'Almacenamiento', 'Consolas y Videojuegos'];
@@ -1414,8 +1417,14 @@ function abrirModal(tipo, productoId) {
         <textarea id="campo_descripcion" required maxlength="100" rows="3" placeholder="Descripción breve">${valorCampo(producto && producto.description)}</textarea>
       </div>
       <div class="campo-grupo">
-        <label>Imagen principal (ruta o URL):</label>
-        <input type="text" id="campo_imagen_principal" required maxlength="255" value="${valorCampo(producto ? producto.imageUrl : '../Assets/lenovolegion.webp')}" placeholder="../Assets/producto.png">
+        <label for="campo_imagen_principal">Imagen principal (ruta o URL):</label>
+        <input type="text" id="campo_imagen_principal" maxlength="255" value="${valorCampo(imagenPrincipalInicial)}" placeholder="../Assets/producto.png" oninput="actualizarVistaPreviaImagenInventario(this)">
+        <label for="archivo_imagen_principal">O subir imagen desde la PC:</label>
+        <input type="file" id="archivo_imagen_principal" accept="image/jpeg,image/png,image/webp,image/gif" onchange="actualizarVistaPreviaImagenInventario(this)">
+        <small class="ayuda-campo">La imagen seleccionada reemplazará la ruta o URL principal.</small>
+        <div class="previsualizacion-imagen-inventario">
+          <img id="preview_imagen_principal" src="${valorCampo(imagenPrincipalInicial)}" alt="Vista previa de la imagen principal"${imagenPrincipalInicial ? '' : ' hidden'} onerror="this.hidden=true">
+        </div>
       </div>
       <div class="campo-grupo">
         <label>Imagen adicional 1 (opcional):</label>
@@ -2085,6 +2094,10 @@ function limpiarErroresModal() {
 
 function cerrarModal() {
   var modal = document.getElementById('modalFormulario');
+  var imagenPrevia = document.getElementById('preview_imagen_principal');
+  if (imagenPrevia && imagenPrevia.dataset.objectUrl) {
+    URL.revokeObjectURL(imagenPrevia.dataset.objectUrl);
+  }
   if (modal) {
     modal.classList.remove('activo');
   }
@@ -3790,10 +3803,14 @@ function cargarDashboard() {
         var nextStatus = productoActivo ? 'INACTIVO' : 'ACTIVO';
         var actionLabel = productoActivo ? 'Suspender' : 'Reactivar';
         var actionIcon = productoActivo ? 'fi-rr-ban' : 'fi-rr-refresh';
+        var imageUrl = String(row.imageUrl || '').trim();
+        var imagePreview = imageUrl
+          ? '<img class="miniatura-producto-inventario" src="' + escaparHtmlAdmin(imageUrl) + '" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">'
+          : '<span class="miniatura-producto-inventario miniatura-sin-imagen" aria-hidden="true">—</span>';
         var editButton = productoActivo
           ? '<button class="boton-icono editar" type="button" title="Editar" aria-label="Editar ' + escaparHtmlAdmin(row.name) + '" onclick="abrirModal(\'inventario\', ' + productId + ')"><i class="fi fi-rr-edit"></i></button>'
           : '';
-        return '<td><strong>' + escaparHtmlAdmin(row.name) + '</strong></td><td>' + escaparHtmlAdmin(row.sku) + '</td><td>' + escaparHtmlAdmin(row.category) + '</td><td>$ ' + Number(row.price).toLocaleString('es-CO') + '</td><td>' + stockTexto + '</td><td>' + escaparHtmlAdmin(row.warranty || '12 Meses') + '</td><td><span class="' + estadoClase + '">' + estadoTexto + '</span></td><td>' + editButton + '<button class="boton-icono ' + (productoActivo ? 'rojo' : 'reactivar') + '" type="button" title="' + actionLabel + ' producto" aria-label="' + actionLabel + ' ' + escaparHtmlAdmin(row.name) + '" onclick="cambiarEstadoProductoAdmin(' + productId + ', \'' + nextStatus + '\')"><i class="fi ' + actionIcon + '"></i></button></td>';
+        return '<td><div class="producto-inventario-fila">' + imagePreview + '<strong>' + escaparHtmlAdmin(row.name) + '</strong></div></td><td>' + escaparHtmlAdmin(row.sku) + '</td><td>' + escaparHtmlAdmin(row.category) + '</td><td>$ ' + Number(row.price).toLocaleString('es-CO') + '</td><td>' + stockTexto + '</td><td>' + escaparHtmlAdmin(row.warranty || '12 Meses') + '</td><td><span class="' + estadoClase + '">' + estadoTexto + '</span></td><td>' + editButton + '<button class="boton-icono ' + (productoActivo ? 'rojo' : 'reactivar') + '" type="button" title="' + actionLabel + ' producto" aria-label="' + actionLabel + ' ' + escaparHtmlAdmin(row.name) + '" onclick="cambiarEstadoProductoAdmin(' + productId + ', \'' + nextStatus + '\')"><i class="fi ' + actionIcon + '"></i></button></td>';
       });
       // Actualizar tarjetas de inventario
       el = document.getElementById('invTotalProductos');
@@ -4136,6 +4153,36 @@ async function subirImagenProducto(file) {
   return data.imageUrl;
 }
 
+function actualizarVistaPreviaImagenInventario(input) {
+  var preview = document.getElementById('preview_imagen_principal');
+  var imageUrl = document.getElementById('campo_imagen_principal');
+  var fileInput = document.getElementById('archivo_imagen_principal');
+  if (!preview || !imageUrl || !fileInput) return;
+
+  if (input && input.type === 'text') {
+    fileInput.value = '';
+  }
+
+  if (preview.dataset.objectUrl) {
+    URL.revokeObjectURL(preview.dataset.objectUrl);
+    delete preview.dataset.objectUrl;
+  }
+
+  var file = input && input.files && input.files[0] ||
+    fileInput.files && fileInput.files[0];
+  if (file) {
+    var objectUrl = URL.createObjectURL(file);
+    preview.dataset.objectUrl = objectUrl;
+    preview.src = objectUrl;
+    preview.hidden = false;
+    return;
+  }
+
+  var imagePath = imageUrl.value.trim();
+  preview.hidden = !imagePath;
+  preview.src = imagePath;
+}
+
 var inventarioGuardando = false;
 
 async function guardarDatos(evento) {
@@ -4168,11 +4215,13 @@ async function guardarDatos(evento) {
     var imagen2 = document.getElementById('campo_imagen_2');
     var imagen3 = document.getElementById('campo_imagen_3');
     var imagen4 = document.getElementById('campo_imagen_4');
+    var archivoImagenPrincipal = document.getElementById('archivo_imagen_principal');
     var archivoImagen2 = document.getElementById('archivo_imagen_2');
     var archivoImagen3 = document.getElementById('archivo_imagen_3');
     var archivoImagen4 = document.getElementById('archivo_imagen_4');
     var colorInput = document.getElementById('campo_color');
     var archivosImagenes = [
+      { input: archivoImagenPrincipal, campo: imagenPrincipal },
       { input: archivoImagen2, campo: imagen2 },
       { input: archivoImagen3, campo: imagen3 },
       { input: archivoImagen4, campo: imagen4 }
@@ -4206,8 +4255,10 @@ async function guardarDatos(evento) {
       marcarErrorCampo(c4Input, 'Ingresa una cantidad entera entre 0 y 2.147.483.647.');
       hayErrores = true;
     }
-    if (!imagenPrincipal || !imagenPrincipal.value.trim()) {
-      marcarErrorCampo(imagenPrincipal, 'Indica la ruta de la imagen principal.');
+    var archivoPrincipal = archivoImagenPrincipal &&
+      archivoImagenPrincipal.files && archivoImagenPrincipal.files[0];
+    if (!imagenPrincipal || (!imagenPrincipal.value.trim() && !archivoPrincipal)) {
+      marcarErrorCampo(imagenPrincipal, 'Indica una ruta o sube una imagen principal.');
       hayErrores = true;
     }
     archivosImagenes.forEach(function(imagen) {

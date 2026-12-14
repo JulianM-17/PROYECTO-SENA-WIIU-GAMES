@@ -1502,6 +1502,37 @@ html[data-theme="light"] .titulo-grupo-menu {
   text-overflow: ellipsis;
 }
 
+.producto-inventario-fila {
+  display: flex;
+  min-width: 160px;
+  align-items: center;
+  gap: 10px;
+}
+
+.producto-inventario-fila strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.miniatura-producto-inventario {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 1px solid #263755;
+  border-radius: 7px;
+  background: #ffffff;
+  object-fit: contain;
+  padding: 3px;
+}
+
+.miniatura-sin-imagen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8a9bb5;
+  background: rgba(138, 155, 181, 0.12);
+}
+
 #tablaUsuarios th,
 #tablaUsuarios td {
   white-space: nowrap;
@@ -1872,6 +1903,20 @@ html[data-theme="light"] .titulo-grupo-menu {
 .caja-modal.modal-inventario .campo-grupo textarea {
   min-height: 90px;
   resize: none;
+}
+
+.previsualizacion-imagen-inventario {
+  margin-top: 8px;
+}
+
+.previsualizacion-imagen-inventario img {
+  width: 80px;
+  height: 80px;
+  border: 1px solid #263755;
+  border-radius: 8px;
+  background: #ffffff;
+  object-fit: contain;
+  padding: 4px;
 }
 
 .cabecera-modal {
