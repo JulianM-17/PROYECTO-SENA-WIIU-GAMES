@@ -4459,6 +4459,99 @@ async function guardarDatos(evento) {
       description: descripcion.value.trim()
     };
 
+  } else if (tipoModalActual === 'ventas') {
+    var clienteVentaInput = document.getElementById('ventaClienteBuscar');
+    var clienteVentaId = Number(document.getElementById('ventaCliente').value);
+    var sucursalVentaInput = document.getElementById('ventaSucursal');
+    var sucursalVentaId = Number(sucursalVentaInput.value);
+    var metodoPagoVentaInput = document.getElementById('ventaMetodoPago');
+    var tipoVentaInput = document.getElementById('ventaTipo');
+    var tipoVenta = tipoVentaInput.value;
+    var ciudadVentaInput = document.getElementById('ventaCiudad');
+    var direccionVentaInput = document.getElementById('ventaDireccion');
+    var notasVentaInput = document.getElementById('ventaNotas');
+    var lineasVenta = [];
+
+    if (!clientesDisponibles.some(function(cliente) {
+      return Number(cliente.id) === clienteVentaId;
+    })) {
+      marcarErrorCampo(clienteVentaInput, 'Selecciona un cliente de la lista.');
+      hayErrores = true;
+    }
+    if (!Number.isSafeInteger(sucursalVentaId) || sucursalVentaId <= 0 ||
+        !sucursalesDisponibles.some(function(sucursal) {
+          return Number(sucursal.id) === sucursalVentaId;
+        })) {
+      marcarErrorCampo(sucursalVentaInput, 'Selecciona una sucursal válida.');
+      hayErrores = true;
+    }
+    if (!['EFECTIVO', 'TARJETA', 'TRANSFERENCIA'].includes(metodoPagoVentaInput.value)) {
+      marcarErrorCampo(metodoPagoVentaInput, 'Selecciona un método de pago válido.');
+      hayErrores = true;
+    }
+    if (!['SUCURSAL', 'DOMICILIO'].includes(tipoVenta)) {
+      marcarErrorCampo(tipoVentaInput, 'Selecciona un tipo de venta válido.');
+      hayErrores = true;
+    }
+    if (tipoVenta === 'DOMICILIO') {
+      if (!ciudadVentaInput.value.trim() || ciudadVentaInput.value.trim().length > 100) {
+        marcarErrorCampo(ciudadVentaInput, 'Ingresa una ciudad de entrega válida.');
+        hayErrores = true;
+      }
+      if (!direccionVentaInput.value.trim() || direccionVentaInput.value.trim().length > 180) {
+        marcarErrorCampo(direccionVentaInput, 'Ingresa una dirección de entrega válida.');
+        hayErrores = true;
+      }
+    }
+    if (notasVentaInput.value.trim().length > 300) {
+      marcarErrorCampo(notasVentaInput, 'Las notas no pueden superar 300 caracteres.');
+      hayErrores = true;
+    }
+
+    document.querySelectorAll('#listaLineasVenta .fila-linea-venta').forEach(function(fila) {
+      var productoInput = fila.querySelector('.venta-producto');
+      var cantidadInput = fila.querySelector('.venta-cantidad');
+      var productId = Number(productoInput.value);
+      var quantity = Number(cantidadInput.value);
+      var productoActivo = productosDisponibles.some(function(producto) {
+        return Number(producto.id) === productId && producto.status === 'ACTIVO';
+      });
+
+      if (!productoActivo) {
+        marcarErrorCampo(productoInput, 'Selecciona un producto activo.');
+        hayErrores = true;
+      }
+      if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 2147483647) {
+        marcarErrorCampo(cantidadInput, 'La cantidad debe ser un número entero mayor a 0.');
+        hayErrores = true;
+      }
+      if (productoActivo && Number.isSafeInteger(quantity) && quantity > 0) {
+        lineasVenta.push({ productId: productId, quantity: quantity });
+      }
+    });
+
+    if (lineasVenta.length < 1 || lineasVenta.length > 50) {
+      mostrarToast('error', 'La venta debe incluir entre 1 y 50 productos.');
+      return;
+    }
+    if (hayErrores) {
+      mostrarToast('error', 'Por favor corrige los datos de la venta.');
+      document.querySelector('#formularioDinamico .campo-invalido')?.focus();
+      return;
+    }
+
+    url = API_BASE + '/api/admin/ventas';
+    payload = {
+      clientId: clienteVentaId,
+      branchId: sucursalVentaId,
+      paymentMethod: metodoPagoVentaInput.value,
+      saleType: tipoVenta,
+      city: ciudadVentaInput.value.trim(),
+      address: direccionVentaInput.value.trim(),
+      notes: notasVentaInput.value.trim(),
+      items: lineasVenta
+    };
+
   } else if (tipoModalActual === 'mantenimientos') {
     var tipoEquipoMntInput = document.getElementById('campo_tipo_equipo');
     var marcaEquipoMntInput = document.getElementById('campo_marca_equipo');
