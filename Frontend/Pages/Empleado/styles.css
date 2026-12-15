@@ -1491,12 +1491,7 @@ html[data-theme="dark"] .seccion-vista {
   color: #f8fafc;
 }
 
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
-/* Taller */
-=======
 /* Tablero de recepción de taller */
->>>>>>> Stashed changes
 .barra-tablero-taller {
   display: flex;
   align-items: center;

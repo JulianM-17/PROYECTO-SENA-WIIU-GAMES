@@ -439,12 +439,7 @@ function renderProductCards() {
   });
 }
 
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
-// Paginación POS
-=======
 // Muestra la primera, la última y las páginas cercanas a la actual; el resto se resume con "…".
->>>>>>> Stashed changes
 function getPosPageNumbers(totalPages) {
   const pages = [];
   for (let page = 1; page <= totalPages; page++) {
@@ -921,9 +916,6 @@ function configurarTableroTaller() {
   });
 }
 
-<<<<<<< Updated upstream
-// Carrito de venta
-=======
 const DELIVERY_COLUMNS = [
   { status: "PENDIENTE", title: "Por pedir", description: "Vendidos por encargo; falta pedirlos al proveedor", tone: "naranja" },
   { status: "PEDIDO", title: "Pedido al proveedor", description: "En camino a la tienda", tone: "azul" },
@@ -980,7 +972,9 @@ function updateDeliveryCounter() {
 
 function renderDeliveryBoard() {
   const board = document.getElementById("tableroEntregas");
-  const search = document.getElementById("buscadorEntregas").value
+  const searchInput = document.getElementById("buscadorEntregas");
+  if (!board) return;
+  const search = (searchInput?.value || "")
     .trim()
     .toLocaleLowerCase("es");
 
@@ -1106,7 +1100,11 @@ function createDeliveryCard(unit) {
 }
 
 function configurarTableroEntregas() {
-  document.getElementById("tableroEntregas").addEventListener("click", (event) => {
+  const board = document.getElementById("tableroEntregas");
+  const searchInput = document.getElementById("buscadorEntregas");
+  if (!board || !searchInput) return;
+
+  board.addEventListener("click", (event) => {
     const toggle = event.target.closest("[data-toggle-delivery-column]");
     if (toggle) {
       const status = toggle.dataset.toggleDeliveryColumn;
@@ -1118,9 +1116,7 @@ function configurarTableroEntregas() {
     if (button) advanceUnit(Number(button.dataset.unitAction), button);
   });
 
-  document
-    .getElementById("buscadorEntregas")
-    .addEventListener("input", renderDeliveryBoard);
+  searchInput.addEventListener("input", renderDeliveryBoard);
 }
 
 async function advanceUnit(unitId, button) {
@@ -1369,7 +1365,6 @@ function configurarModalSerial() {
   });
 }
 
->>>>>>> Stashed changes
 function addProductToCart(productId) {
   const product = employeeState.products.find(
     (item) => Number(item.id) === productId,
