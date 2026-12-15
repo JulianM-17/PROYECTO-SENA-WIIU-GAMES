@@ -2260,6 +2260,10 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
          v.id_venta,
          v.id_usuario AS clientId,
          COALESCE(v.nro_pago, CONCAT('WG-', v.id_venta)) AS orderNumber,
+         v.nro_pago AS paymentReference,
+         v.metodo_pago AS paymentMethod,
+         v.tipo_venta AS saleType,
+         v.numero_guia AS trackingNumber,
          u.nombre,
          u.apellido,
          DATE_FORMAT(v.fecha, '%Y-%m-%d %H:%i') AS orderDate,
@@ -2270,7 +2274,8 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
        INNER JOIN usuario u ON u.id_usuario = v.id_usuario
        LEFT JOIN detalle_venta dv ON dv.id_venta = v.id_venta
        GROUP BY
-         v.id_venta, v.id_usuario, v.nro_pago, u.nombre, u.apellido, v.fecha, v.estado
+         v.id_venta, v.id_usuario, v.nro_pago, v.metodo_pago, v.tipo_venta, v.numero_guia,
+         u.nombre, u.apellido, v.fecha, v.estado
        ORDER BY v.fecha DESC, v.id_venta DESC`,
     );
     const [branchRows] = await pool.query(
@@ -2592,6 +2597,10 @@ app.get("/api/dashboard/admin", requireAdmin, async (req, res) => {
         id_venta: row.id_venta,
         clientId: row.clientId,
         orderNumber: row.orderNumber,
+        paymentReference: row.paymentReference,
+        paymentMethod: row.paymentMethod,
+        saleType: row.saleType,
+        trackingNumber: row.trackingNumber,
         nombre: row.nombre,
         apellido: row.apellido,
         date: row.orderDate,
@@ -3210,16 +3219,18 @@ app.post("/api/admin/ventas", requireAdmin, async (req, res) => {
       });
     }
 
+    const paymentReference = `PAGO-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
     const [saleResult] = await connection.query(
       `INSERT INTO venta
-         (id_usuario, id_empleado, id_sucursal, metodo_pago, telefono,
+         (id_usuario, id_empleado, id_sucursal, metodo_pago, nro_pago, telefono,
           tipo_venta, ciudad, direccion_entrega, notas, estado)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAGADA')`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAGADA')`,
       [
         clientId,
         req.userId,
         branchId,
         paymentMethod,
+        paymentReference,
         clientRows[0].telefono,
         saleType,
         saleType === "DOMICILIO" ? city : null,
@@ -3265,7 +3276,7 @@ app.post("/api/admin/ventas", requireAdmin, async (req, res) => {
     return res.status(201).json({
       ok: true,
       message: "Venta registrada correctamente.",
-      sale: { id: saleResult.insertId, total },
+      sale: { id: saleResult.insertId, reference: paymentReference, total },
     });
   } catch (error) {
     if (connection) {
@@ -3887,9 +3898,9 @@ app.post("/api/purchases", requireUserSession, async (req, res) => {
     const shipping = 25000;
     const taxes = Number((discountedSubtotal * 0.19).toFixed(2));
     const total = Number((discountedSubtotal + shipping + taxes).toFixed(2));
-    const paymentReference = `DEMO-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
+    const paymentReference = `PAGO-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
     const notes =
-      `Compra web - pago de demostración. Subtotal ${subtotal}; ` +
+      `Compra web. Subtotal ${subtotal}; ` +
       `descuento ${
         discount ? `${discount.code} (${discount.percent}%) ${discountAmount}` : "ninguno"
       }; envío ${shipping}; ` +
@@ -3917,7 +3928,7 @@ app.post("/api/purchases", requireUserSession, async (req, res) => {
         connection,
         saleResult.insertId,
         line,
-        "Compra web de demostración",
+        "Compra web",
       );
 
       let remainingQuantity = line.quantity;
@@ -3950,6 +3961,11 @@ app.post("/api/purchases", requireUserSession, async (req, res) => {
         throw new Error("El stock cambió durante el registro de la compra.");
       }
     }
+
+    await ensureCartSchema();
+    await connection.query("DELETE FROM carrito WHERE id_usuario = ?", [
+      req.userId,
+    ]);
 
     await connection.commit();
     return res.status(201).json({
@@ -8682,6 +8698,195 @@ async function requireAdmin(req, res, next) {
     });
   }
 }
+
+app.get("/api/admin/delivery-units", requireAdmin, async (req, res) => {
+  try {
+    await ensureAutomaticWarrantyCoverage();
+    const [units] = await pool.query(
+      `SELECT
+         un.id_unidad AS id,
+         v.id_venta AS saleId,
+         CONCAT('VTA-', v.id_venta) AS ticket,
+         p.nombre AS product,
+         p.requiere_serial = 1 AS requiresSerial,
+         un.numero_serie AS serial,
+         un.estado AS status,
+         CONCAT(cl.nombre, ' ', cl.apellido) AS client,
+         COALESCE(v.telefono, cl.telefono) AS phone,
+         v.tipo_venta AS deliveryType,
+         v.fecha AS soldAt,
+         un.fecha_pedido AS orderedAt,
+         un.fecha_recepcion AS receivedAt,
+         un.fecha_entrega AS deliveredAt,
+         CONCAT('OC-', dco.id_compra) AS supplierOrder
+       FROM unidad_producto un
+       INNER JOIN detalle_venta dv ON dv.id_detalle_venta = un.id_detalle_venta
+       INNER JOIN venta v ON v.id_venta = dv.id_venta
+       INNER JOIN producto p ON p.id_producto = un.id_producto
+       INNER JOIN usuario cl ON cl.id_usuario = v.id_usuario
+       LEFT JOIN detalle_compra dco ON dco.id_detalle_compra = un.id_detalle_compra
+       WHERE v.estado = 'PAGADA'
+         AND (
+           un.estado IN ('PENDIENTE', 'PEDIDO', 'RECIBIDO')
+           OR (
+             un.estado = 'ENTREGADO'
+             AND un.id_empleado_entrega IS NOT NULL
+             AND un.fecha_entrega >= NOW() - INTERVAL 7 DAY
+           )
+         )
+       ORDER BY v.fecha DESC, un.id_unidad`,
+    );
+    return res.json({
+      ok: true,
+      units: units.map((unit) => ({
+        ...unit,
+        requiresSerial: Boolean(unit.requiresSerial),
+      })),
+    });
+  } catch (error) {
+    console.error("Error cargando unidades para confirmación de pagos:", error.message);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudieron cargar los pedidos y entregas.",
+    });
+  }
+});
+
+app.patch("/api/admin/delivery-units/:id", requireAdmin, async (req, res) => {
+  const unitId = Number(req.params.id);
+  const action = String(req.body?.action || "");
+  const serial = normalizeSerialNumber(req.body?.serial);
+  const allowedFrom = {
+    order: ["PENDIENTE"],
+    receive: ["PENDIENTE", "PEDIDO"],
+    deliver: ["RECIBIDO"],
+  };
+
+  if (!Number.isSafeInteger(unitId) || unitId <= 0 || !Object.hasOwn(allowedFrom, action)) {
+    return res.status(400).json({ ok: false, message: "La acción solicitada no es válida." });
+  }
+  if (serial && !SERIAL_NUMBER_PATTERN.test(serial)) {
+    return res.status(400).json({
+      ok: false,
+      code: "SERIAL_INVALIDO",
+      message: "El número de serie debe tener entre 3 y 60 letras, números o guiones.",
+    });
+  }
+
+  let connection;
+  try {
+    await ensureAutomaticWarrantyCoverage();
+    connection = await pool.getConnection();
+    const branch = await obtenerSucursalPrincipal(connection);
+    if (!branch) {
+      return res.status(409).json({ ok: false, message: MENSAJE_SIN_TIENDA_ACTIVA });
+    }
+
+    await connection.beginTransaction();
+    const [unitRows] = await connection.query(
+      `SELECT
+         un.id_unidad AS id,
+         un.id_detalle_venta AS detailId,
+         un.estado AS status,
+         un.numero_serie AS serial,
+         p.requiere_serial = 1 AS requiresSerial,
+         p.nombre AS product
+       FROM unidad_producto un
+       INNER JOIN detalle_venta dv ON dv.id_detalle_venta = un.id_detalle_venta
+       INNER JOIN venta v ON v.id_venta = dv.id_venta
+       INNER JOIN producto p ON p.id_producto = un.id_producto
+       WHERE un.id_unidad = ? AND v.estado = 'PAGADA'
+       FOR UPDATE`,
+      [unitId],
+    );
+    const unit = unitRows[0];
+    if (!unit) {
+      await revertirTransaccionEmpleado(connection);
+      return res.status(404).json({ ok: false, message: "No se encontró esa unidad." });
+    }
+    if (!allowedFrom[action].includes(unit.status)) {
+      await revertirTransaccionEmpleado(connection);
+      return res.status(409).json({
+        ok: false,
+        code: "ESTADO_CAMBIADO",
+        message: "Esta unidad ya cambió de estado. Actualiza el tablero.",
+      });
+    }
+
+    const requiresSerial = Boolean(unit.requiresSerial);
+    if (action === "order") {
+      await connection.query(
+        "UPDATE unidad_producto SET estado = 'PEDIDO', fecha_pedido = NOW() WHERE id_unidad = ?",
+        [unitId],
+      );
+    } else if (action === "receive") {
+      if (requiresSerial && !serial) {
+        await revertirTransaccionEmpleado(connection);
+        return res.status(400).json({
+          ok: false,
+          code: "SERIAL_REQUERIDO",
+          message: `Escanea el número de serie de ${unit.product}.`,
+        });
+      }
+      await connection.query(
+        `UPDATE unidad_producto
+         SET estado = 'RECIBIDO',
+             numero_serie = ?,
+             fecha_pedido = COALESCE(fecha_pedido, NOW()),
+             fecha_recepcion = NOW(),
+             id_empleado_recepcion = ?
+         WHERE id_unidad = ?`,
+        [serial || null, req.userId, unitId],
+      );
+    } else {
+      if (unit.serial && serial !== unit.serial) {
+        await revertirTransaccionEmpleado(connection);
+        return res.status(409).json({
+          ok: false,
+          code: "SERIAL_NO_COINCIDE",
+          message: serial
+            ? "Ese serial no corresponde a esta unidad. Revisa que sea la caja correcta."
+            : "Escanea el serial de la caja para confirmar que es la unidad correcta.",
+        });
+      }
+      if (!unit.serial && requiresSerial && !serial) {
+        await revertirTransaccionEmpleado(connection);
+        return res.status(400).json({
+          ok: false,
+          code: "SERIAL_REQUERIDO",
+          message: `Escanea el número de serie de ${unit.product} antes de entregarlo.`,
+        });
+      }
+      await connection.query(
+        `UPDATE unidad_producto
+         SET estado = 'ENTREGADO',
+             numero_serie = COALESCE(numero_serie, ?),
+             fecha_entrega = NOW(),
+             id_empleado_entrega = ?
+         WHERE id_unidad = ?`,
+        [serial || null, req.userId, unitId],
+      );
+      await insertAutomaticWarrantyCoverage(connection, unit.detailId);
+    }
+
+    await connection.commit();
+    const messages = {
+      order: `${unit.product} quedó marcado como pedido al proveedor.`,
+      receive: `${unit.product} quedó registrado en tienda.`,
+      deliver: `${unit.product} entregado.`,
+    };
+    return res.json({ ok: true, message: messages[action] });
+  } catch (error) {
+    if (connection) await revertirTransaccionEmpleado(connection);
+    console.error("Error actualizando unidad desde administrador:", error.message);
+    return res.status(500).json({
+      ok: false,
+      message: "No se pudo actualizar la unidad.",
+    });
+  } finally {
+    if (connection) connection.release();
+  }
+});
 
 // Iniciar el servidor después de registrar todas las rutas.
 app.listen(PORT, () => {

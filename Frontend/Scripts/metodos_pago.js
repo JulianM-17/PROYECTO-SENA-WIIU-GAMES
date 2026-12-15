@@ -386,6 +386,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
       purchaseRecorded = true;
       recordedReference = data.purchase.orderNumber;
+      window.WiiUGamesCart?.clear();
 
       const confirmation = {
         ...data.purchase,

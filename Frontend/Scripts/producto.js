@@ -15,7 +15,15 @@ async function initializeProduct() {
       product = products.find((item) => String(item.id) === String(productId));
     }
   }
-  product ||= products[0] || getFallbackProduct();
+  product ||= products[0];
+  if (!product) {
+    setText(".info-producto h1", "Producto no encontrado");
+    setText(".descripcion-larga", "El producto solicitado no está disponible.");
+    document.querySelector(".acciones-compra")?.remove();
+    document.querySelector(".info-imagen")?.remove();
+    document.getElementById("resenas-producto")?.remove();
+    return;
+  }
 
   updateProductHeader(product);
   renderProductSections(product, products);
@@ -84,21 +92,6 @@ function normalizeProduct(product) {
     warranty: product.warranty ?? "12 meses",
     platform: product.platform ?? product.nombre_marca,
     stock: product.stock ?? product.stock_total,
-  };
-}
-
-function getFallbackProduct() {
-  return {
-    id: "demo",
-    name: "Producto WiiU Games",
-    category: "Producto",
-    description:
-      "Consulta la información disponible de este producto antes de comprar.",
-    imageUrl: "../Assets/MSI.png",
-    condition: "Consultar disponibilidad",
-    warranty: "Según disponibilidad",
-    platform: "Ver descripción",
-    stock: 0,
   };
 }
 
@@ -411,7 +404,6 @@ function initializeReviews(product) {
   const productId = Number(product?.id);
   if (!section) return;
 
-  // El producto de respaldo ("demo") no existe en la base de datos.
   if (!Number.isSafeInteger(productId) || productId <= 0) {
     section.hidden = true;
     return;

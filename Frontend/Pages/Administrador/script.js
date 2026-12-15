@@ -3,11 +3,14 @@
 var API_BASE = 'http://localhost:3000';
 
 var tipoModalActual = "";
-
 var sessionToken =
   localStorage.getItem('sessionToken') ||
   sessionStorage.getItem('sessionToken') ||
   '';
+
+var adminDeliveryUnits = [];
+var adminExpandedDelivered = new Set();
+var adminSerialState = null;
 
 // Notificaciones: avisos de estado al usuario.
 function mostrarToast(tipo, mensaje) {
@@ -3678,6 +3681,340 @@ modalDetalleVenta?.addEventListener('close', function() {
   if (botonEditar) botonEditar.hidden = true;
 });
 
+var adminDeliveryState = {
+  units: [],
+  expandedDelivered: false,
+};
+var adminDeliverySerialState = null;
+var ADMIN_DELIVERY_LIMIT = 10;
+
+async function cargarConfirmacionPagosAdmin() {
+  var tablero = document.getElementById('tableroConfirmacionPagos');
+  if (!tablero) return;
+  try {
+    var response = await fetch(API_BASE + '/api/admin/delivery-units', {
+      headers: { 'Authorization': 'Bearer ' + sessionToken },
+    });
+    var data = await response.json().catch(function() { return {}; });
+    if (!response.ok || !data.ok) throw new Error(data.message || 'No se pudieron cargar los pedidos.');
+    adminDeliveryState.units = Array.isArray(data.units) ? data.units : [];
+    renderizarConfirmacionPagosAdmin();
+  } catch (error) {
+    console.error('Error cargando confirmación de pagos:', error);
+    tablero.innerHTML = '<p class="taller-vacio">No se pudieron cargar los productos.</p>';
+  }
+}
+
+function formatearFechaEntregaAdmin(value) {
+  var date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' });
+}
+
+function matchesConfirmacionPago(unit, search) {
+  if (!search) return true;
+  return [
+    unit.ticket,
+    unit.supplierOrder,
+    unit.client,
+    unit.phone,
+    unit.product,
+    unit.serial,
+  ].join(' ').toLocaleLowerCase('es').includes(search);
+}
+
+function createAdminDeliveryCard(unit) {
+  var card = document.createElement('article');
+  card.className = 'tarjeta-taller tarjeta-entrega';
+  card.dataset.unitId = String(unit.id);
+
+  var top = document.createElement('div');
+  top.className = 'tarjeta-taller-superior';
+  var ticket = document.createElement('span');
+  ticket.className = 'ticket-taller';
+  ticket.textContent = unit.ticket;
+  if (unit.supplierOrder) {
+    ticket.textContent = unit.ticket + ' · ' + unit.supplierOrder;
+  }
+  var type = document.createElement('span');
+  type.className = 'tipo-taller';
+  type.textContent = unit.deliveryType === 'DOMICILIO' ? 'Domicilio' : 'Mostrador';
+  top.append(ticket, type);
+
+  var product = document.createElement('strong');
+  product.textContent = unit.product;
+
+  var serial = document.createElement('p');
+  serial.className = 'serial-entrega';
+  if (unit.serial) {
+    serial.textContent = 'S/N ' + unit.serial;
+  } else {
+    serial.textContent = unit.requiresSerial ? 'Serial pendiente' : 'No requiere serial';
+    serial.classList.add('serial-entrega-vacio');
+  }
+
+  var bottom = document.createElement('div');
+  bottom.className = 'tarjeta-taller-inferior';
+  var client = document.createElement('small');
+  client.textContent = unit.phone ? unit.client + ' · ' + unit.phone : unit.client;
+  var date = document.createElement('span');
+  var dateMap = {
+    PENDIENTE: ['Pedido', 'soldAt'],
+    PEDIDO: ['Pedido', 'orderedAt'],
+    RECIBIDO: ['Llegó', 'receivedAt'],
+    ENTREGADO: ['Entregado', 'deliveredAt'],
+  };
+  var dateInfo = dateMap[unit.status] || ['Vendido', 'soldAt'];
+  date.textContent = dateInfo[0] + ' ' + formatearFechaEntregaAdmin(unit[dateInfo[1]] || unit.soldAt);
+  bottom.append(client, date);
+
+  card.append(top, product, serial, bottom);
+
+  var flow = {
+    PENDIENTE: { action: 'order', label: 'Marcar como pedido' },
+    PEDIDO: { action: 'receive', label: 'Registrar llegada' },
+    RECIBIDO: { action: 'deliver', label: 'Entregar al cliente' },
+  }[unit.status];
+
+  if (flow) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'boton-tabla boton-avanzar-taller';
+    button.dataset.deliveryUnitAction = unit.id;
+    button.dataset.deliveryAction = flow.action;
+    button.textContent = flow.label + ' →';
+    card.appendChild(button);
+  }
+  return card;
+}
+
+function renderizarConfirmacionPagosAdmin() {
+  var tablero = document.getElementById('tableroConfirmacionPagos');
+  var searchInput = document.getElementById('buscadorConfirmacionPagos');
+  if (!tablero) return;
+  var search = String(searchInput?.value || '').trim().toLocaleLowerCase('es');
+
+  var scrollByStatus = {};
+  tablero.querySelectorAll('.columna-taller').forEach(function(column) {
+    scrollByStatus[column.dataset.status] =
+      column.querySelector('.lista-taller')?.scrollTop || 0;
+  });
+  tablero.replaceChildren();
+
+  var columns = [
+    { status: 'PENDIENTE', title: 'Por pedir', description: 'Vendidos por encargo; falta pedirlos al proveedor', tone: 'naranja' },
+    { status: 'PEDIDO', title: 'Pedido al proveedor', description: 'En camino a la tienda', tone: 'azul' },
+    { status: 'RECIBIDO', title: 'Listo para entregar', description: 'En tienda, esperando al cliente', tone: 'verde' },
+    { status: 'ENTREGADO', title: 'Entregado', description: 'Últimos 7 días; la garantía ya corre', tone: 'gris', limited: true },
+  ];
+
+  columns.forEach(function(column) {
+    var columnUnits = adminDeliveryState.units.filter(function(unit) {
+      return unit.status === column.status;
+    });
+    var units = columnUnits.filter(function(unit) {
+      return matchesConfirmacionPago(unit, search);
+    });
+    var visibleUnits = column.limited && !search && !adminDeliveryState.expandedDelivered
+      ? units.slice(0, ADMIN_DELIVERY_LIMIT)
+      : units;
+
+    var section = document.createElement('section');
+    section.className = 'columna-taller columna-' + column.tone;
+    section.dataset.status = column.status;
+
+    var header = document.createElement('header');
+    header.className = 'cabecera-columna-taller';
+    header.innerHTML =
+      '<h3><span class="punto-columna-taller"></span>' +
+      escaparHtmlAdmin(column.title) +
+      '<span class="contador-columna-taller">' +
+      (search ? units.length + ' / ' + columnUnits.length : units.length) +
+      '</span></h3><p>' + escaparHtmlAdmin(column.description) + '</p>';
+
+    var list = document.createElement('div');
+    list.className = 'lista-taller';
+    if (!units.length) {
+      var empty = document.createElement('p');
+      empty.className = 'taller-vacio';
+      empty.textContent = search && columnUnits.length ? 'Sin resultados' : 'Sin productos';
+      list.appendChild(empty);
+    }
+    visibleUnits.forEach(function(unit) {
+      list.appendChild(createAdminDeliveryCard(unit));
+    });
+
+    if (column.limited && !search && units.length > ADMIN_DELIVERY_LIMIT) {
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'boton-ver-mas-taller';
+      toggle.textContent = adminDeliveryState.expandedDelivered
+        ? 'Ver menos'
+        : 'Ver más (' + (units.length - ADMIN_DELIVERY_LIMIT) + ')';
+      toggle.addEventListener('click', function() {
+        adminDeliveryState.expandedDelivered = !adminDeliveryState.expandedDelivered;
+        renderizarConfirmacionPagosAdmin();
+      });
+      list.appendChild(toggle);
+    }
+
+    section.append(header, list);
+    tablero.appendChild(section);
+    list.scrollTop = scrollByStatus[column.status] || 0;
+  });
+}
+
+function openAdminDeliverySerial(unit, action) {
+  adminDeliverySerialState = { unit: unit, action: action };
+  var dialog = document.getElementById('modalSerialConfirmacionPago');
+  var input = document.getElementById('serialConfirmacionPago');
+  var error = document.getElementById('errorSerialConfirmacionPago');
+  error.textContent = '';
+  error.hidden = true;
+  input.classList.remove('campo-invalido');
+  input.removeAttribute('aria-invalid');
+  document.getElementById('modalSerialConfirmacionPagoTitulo').textContent =
+    action === 'receive' ? 'Registrar llegada del proveedor' : 'Entregar al cliente';
+  document.getElementById('descripcionSerialConfirmacionPago').textContent =
+    action === 'receive'
+      ? 'Escanea el número de serie de la caja que llegó para ' + unit.ticket + ' (' + unit.client + ').'
+      : unit.serial
+        ? 'Escanea el serial de la caja para confirmar que es la unidad de ' + unit.client + '.'
+        : 'Escanea el número de serie del producto que se lleva ' + unit.client + '.';
+  input.value =
+    action === 'deliver' && unit.serial ? unit.serial : '';
+  document.getElementById('btnConfirmarSerialConfirmacionPago').textContent =
+    action === 'receive' ? 'Registrar en tienda' : 'Entregar';
+  if (!dialog.open) dialog.showModal();
+  input.focus();
+}
+
+async function advanceAdminDeliveryUnit(unitId, button) {
+  var unit = adminDeliveryState.units.find(function(item) {
+    return Number(item.id) === unitId;
+  });
+  if (!unit) return;
+  var flow = {
+    PENDIENTE: 'order',
+    PEDIDO: 'receive',
+    RECIBIDO: 'deliver',
+  }[unit.status];
+  if (!flow) return;
+
+  if ((flow === 'receive' && unit.requiresSerial) ||
+      (flow === 'deliver' && (unit.requiresSerial || unit.serial))) {
+    openAdminDeliverySerial(unit, flow);
+    return;
+  }
+
+  if (button) {
+    button.disabled = true;
+    button.closest('.tarjeta-taller')?.classList.add('actualizando');
+  }
+  try {
+    var response = await fetch(API_BASE + '/api/admin/delivery-units/' + unitId, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + sessionToken,
+      },
+      body: JSON.stringify({ action: flow }),
+    });
+    var data = await response.json().catch(function() { return {}; });
+    if (!response.ok || !data.ok) throw new Error(data.message || 'No se pudo actualizar la unidad.');
+    mostrarToast('success', data.message);
+    await cargarConfirmacionPagosAdmin();
+  } catch (error) {
+    mostrarToast('error', error.message || 'No se pudo actualizar la unidad.');
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.closest('.tarjeta-taller')?.classList.remove('actualizando');
+    }
+  }
+}
+
+function configurarConfirmacionPagosAdmin() {
+  var tablero = document.getElementById('tableroConfirmacionPagos');
+  var buscador = document.getElementById('buscadorConfirmacionPagos');
+  if (!tablero || !buscador) return;
+  buscador.addEventListener('input', renderizarConfirmacionPagosAdmin);
+  tablero.addEventListener('click', function(evento) {
+    var button = evento.target.closest('[data-delivery-unit-action]');
+    if (button) {
+      advanceAdminDeliveryUnit(Number(button.dataset.deliveryUnitAction), button);
+    }
+  });
+
+  var dialog = document.getElementById('modalSerialConfirmacionPago');
+  var form = document.getElementById('formSerialConfirmacionPago');
+  var input = document.getElementById('serialConfirmacionPago');
+  var errorMessage = document.getElementById('errorSerialConfirmacionPago');
+  var mostrarError = function(mensaje) {
+    errorMessage.textContent = mensaje;
+    errorMessage.hidden = false;
+    input.classList.add('campo-invalido');
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', errorMessage.id);
+  };
+  var limpiarError = function() {
+    errorMessage.textContent = '';
+    errorMessage.hidden = true;
+    input.classList.remove('campo-invalido');
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+  };
+  var cerrar = function() {
+    adminDeliverySerialState = null;
+    limpiarError();
+    dialog.close();
+  };
+  document.getElementById('btnCerrarSerialConfirmacionPago')?.addEventListener('click', cerrar);
+  document.getElementById('btnCancelarSerialConfirmacionPago')?.addEventListener('click', cerrar);
+  dialog.addEventListener('click', function(evento) {
+    if (evento.target === dialog) cerrar();
+  });
+  input.addEventListener('input', limpiarError);
+  form.addEventListener('submit', async function(evento) {
+    evento.preventDefault();
+    if (!adminDeliverySerialState) return;
+    var serial = String(input.value || '').trim();
+    if (serial.length < 3) {
+      mostrarError('Ingresa un número de serie de al menos 3 caracteres.');
+      input.focus();
+      return;
+    }
+    limpiarError();
+    var boton = document.getElementById('btnConfirmarSerialConfirmacionPago');
+    boton.disabled = true;
+    try {
+      var response = await fetch(
+        API_BASE + '/api/admin/delivery-units/' + adminDeliverySerialState.unit.id,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + sessionToken,
+          },
+          body: JSON.stringify({
+            action: adminDeliverySerialState.action,
+            serial: serial,
+          }),
+        },
+      );
+      var data = await response.json().catch(function() { return {}; });
+      if (!response.ok || !data.ok) throw new Error(data.message || 'No se pudo actualizar la unidad.');
+      cerrar();
+      mostrarToast('success', data.message);
+      await cargarConfirmacionPagosAdmin();
+    } catch (error) {
+      mostrarError(error.message || 'No se pudo actualizar la unidad.');
+    } finally {
+      boton.disabled = false;
+    }
+  });
+}
+
 function cargarDashboard() {
   var periodSelect = document.getElementById('filtroPeriodoVentas');
   var selectedPeriod = periodSelect ? periodSelect.value : '7';
@@ -3706,6 +4043,8 @@ function cargarDashboard() {
       mostrarToast('error', errorMessage);
       return;
     }
+
+    cargarConfirmacionPagosAdmin();
 
     detallesOrdenServicio.clear();
 
@@ -3860,7 +4199,6 @@ function cargarDashboard() {
       document.getElementById('tablaVentasBody').innerHTML =
         '<tr><td colspan="6" class="texto-vacio">No hay ventas registradas en la tienda.</td></tr>';
     }
-
     inventarioNotificaciones = (data.inventory || []).filter(function(producto) {
       return producto.status === 'ACTIVO';
     });
@@ -4425,8 +4763,6 @@ async function guardarDatos(evento) {
   } else if (tipoModalActual === 'ventas') {
     var clienteVentaInput = document.getElementById('ventaClienteBuscar');
     var clienteVentaId = Number(document.getElementById('ventaCliente').value);
-    var sucursalVentaInput = document.getElementById('ventaSucursal');
-    var sucursalVentaId = Number(sucursalVentaInput.value);
     var metodoPagoVentaInput = document.getElementById('ventaMetodoPago');
     var tipoVentaInput = document.getElementById('ventaTipo');
     var tipoVenta = tipoVentaInput.value;
@@ -4439,13 +4775,6 @@ async function guardarDatos(evento) {
       return Number(cliente.id) === clienteVentaId;
     })) {
       marcarErrorCampo(clienteVentaInput, 'Selecciona un cliente de la lista.');
-      hayErrores = true;
-    }
-    if (!Number.isSafeInteger(sucursalVentaId) || sucursalVentaId <= 0 ||
-        !sucursalesDisponibles.some(function(sucursal) {
-          return Number(sucursal.id) === sucursalVentaId;
-        })) {
-      marcarErrorCampo(sucursalVentaInput, 'Selecciona una sucursal válida.');
       hayErrores = true;
     }
     if (!['EFECTIVO', 'TARJETA', 'TRANSFERENCIA'].includes(metodoPagoVentaInput.value)) {
@@ -4506,7 +4835,6 @@ async function guardarDatos(evento) {
     url = API_BASE + '/api/admin/ventas';
     payload = {
       clientId: clienteVentaId,
-      branchId: sucursalVentaId,
       paymentMethod: metodoPagoVentaInput.value,
       saleType: tipoVenta,
       city: ciudadVentaInput.value.trim(),
@@ -4842,6 +5170,7 @@ async function guardarDatos(evento) {
   .then(function(response) {
     var data = response.data;
     if (response.ok && data.ok) {
+      var tipoRegistro = tipoModalActual;
       mostrarToast('success', '✅ ' + (data.message || 'Registro guardado exitosamente'));
       cerrarModal();
       cargarDashboard();
@@ -5541,12 +5870,17 @@ document.addEventListener('DOMContentLoaded', function() {
   configurarAccionesGarantias();
   configurarPedidosProveedor();
   configurarModalProveedor();
+  configurarConfirmacionPagosAdmin();
+  cargarConfirmacionPagosAdmin();
   cargarDashboard();
   cargarReporteAdmin('weekly');
   cargarNotificacionesAdmin();
   window.setInterval(cargarNotificacionesAdmin, 15000);
   document.addEventListener('visibilitychange', function() {
-    if (!document.hidden) cargarNotificacionesAdmin();
+    if (!document.hidden) {
+      cargarNotificacionesAdmin();
+      cargarConfirmacionPagosAdmin();
+    }
   });
 });
 

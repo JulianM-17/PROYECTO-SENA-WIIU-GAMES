@@ -49,7 +49,10 @@
           <i class="fi fi-rr-shopping-cart"></i>
           <span>Ventas</span>
         </button>
-
+        <button class="boton-menu" data-seccion="seccion-confirmacion-pagos" onclick="cambiarPestana('seccion-confirmacion-pagos', this)">
+          <i class="fi fi-rr-credit-card"></i>
+          <span>Confirmación de pagos</span>
+        </button>
         <button class="boton-menu" data-seccion="seccion-reportes" onclick="cambiarPestana('seccion-reportes', this)">
           <i class="fi fi-rr-chart-histogram"></i>
           <span>Reportes</span>
@@ -421,6 +424,22 @@
           </div>
         </div>
       </section>
+
+<!-- Confirmación de pagos -->
+<section id="seccion-confirmacion-pagos" class="seccion">
+  <div class="cabecera-modulo">
+    <div>
+      <h2>Confirmación de pagos</h2>
+      <p>Controla las ventas por encargo desde el pedido al proveedor hasta la entrega al cliente.</p>
+    </div>
+  </div>
+
+  <div class="barra-tablero-taller">
+    <input type="search" id="buscadorConfirmacionPagos" placeholder="Buscar por ticket, cliente, producto o serial..." aria-label="Buscar confirmaciones de pago">
+    <p class="ayuda-tablero-taller">Usa los botones de cada producto para avanzar su entrega.</p>
+  </div>
+  <div class="tablero-taller" id="tableroConfirmacionPagos" aria-live="polite"></div>
+</section>
 
 <!-- Reportes -->
 <section id="seccion-reportes" class="seccion">
@@ -1284,6 +1303,30 @@
         <button type="button" class="boton-amarillo" id="btnCerrarDetalleVentaPie">Cerrar</button>
       </footer>
     </div>
+  </dialog>
+
+  <dialog class="modal-detalle-servicio modal-confirmacion-pagos" id="modalSerialConfirmacionPago" aria-labelledby="modalSerialConfirmacionPagoTitulo">
+    <form class="caja-modal-detalle" id="formSerialConfirmacionPago" novalidate>
+      <header class="cabecera-modal-detalle">
+        <div>
+          <p>Escaneo de producto</p>
+          <h2 id="modalSerialConfirmacionPagoTitulo">Registrar llegada</h2>
+        </div>
+        <button type="button" class="btn-cerrar-detalle" id="btnCerrarSerialConfirmacionPago" aria-label="Cerrar">&times;</button>
+      </header>
+      <div class="contenido-modal-detalle">
+        <p id="descripcionSerialConfirmacionPago" class="descripcion-modal-serial"></p>
+        <div id="errorSerialConfirmacionPago" class="mensaje-error-general" role="alert" aria-live="assertive" hidden></div>
+        <label class="campo-edicion-detalle" for="serialConfirmacionPago">
+          Número de serie
+          <input type="text" id="serialConfirmacionPago" maxlength="60" autocomplete="off" required>
+        </label>
+      </div>
+      <footer class="pie-modal-detalle">
+        <button type="button" class="boton-secundario-modal" id="btnCancelarSerialConfirmacionPago">Cancelar</button>
+        <button type="submit" class="boton-amarillo" id="btnConfirmarSerialConfirmacionPago">Confirmar</button>
+      </footer>
+    </form>
   </dialog>
 
   <dialog class="modal-detalle-servicio" id="modalDetalleFinanciero" aria-labelledby="modalDetalleFinancieroTitulo">

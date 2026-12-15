@@ -338,6 +338,23 @@ input.input-error:focus,
   padding-right: 44px;
 }
 
+.contenedor-icono-entrada input[type="password"],
+.contenedor-icono-entrada input[type="text"] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.contenedor-icono-entrada input::-ms-reveal,
+.contenedor-icono-entrada input::-ms-clear {
+  display: none;
+}
+
+.contenedor-icono-entrada input::-webkit-credentials-auto-fill-button {
+  visibility: hidden;
+  display: none;
+  pointer-events: none;
+}
+
 .btn-toggle-pass {
   position: absolute;
   right: 12px;

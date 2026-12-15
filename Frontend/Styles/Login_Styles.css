@@ -127,61 +127,6 @@
   line-height: 1.5;
 }
 
-/* --- Caja de Accesos Demo --- */
-.caja-demo {
-  background: #f8fafc;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 14px;
-  margin-bottom: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.etiqueta-demo {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.etiqueta-demo i {
-  color: #f59e0b;
-}
-
-.botones-demo {
-  display: flex;
-  gap: 8px;
-}
-
-.btn-demo {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 6px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--dark-blue);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  transition: all 0.2s ease;
-  font-family: 'Poppins', sans-serif;
-}
-
-.btn-demo:hover {
-  background: #fffdf5;
-  border-color: var(--yellow);
-  color: #b45309;
-  transform: translateY(-1px);
-}
-
 /* --- Alerta Formulario --- */
 .alerta-formulario {
   padding: 12px 16px;
@@ -296,6 +241,7 @@
 .entrada-texto {
   width: 100%;
   padding: 12.5px 16px 12.5px 44px;
+  padding-right: 44px;
   background-color: #ffffff;
   border: 1.5px solid var(--border);
   border-radius: 12px;
@@ -304,6 +250,24 @@
   color: var(--text-main);
   outline: none;
   transition: all 0.25s ease;
+}
+
+.contenedor-input-icono input[type="password"],
+.contenedor-input-icono input[type="text"] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.contenedor-input-icono input::-ms-reveal,
+.contenedor-input-icono input::-ms-clear,
+.contenedor-input-icono input::-webkit-reveal,
+.contenedor-input-icono input::-webkit-credentials-auto-fill-button,
+.contenedor-input-icono input::-webkit-strong-password-auto-fill-button {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+  pointer-events: none !important;
 }
 
 .entrada-texto::placeholder {
@@ -789,10 +753,6 @@ input.input-error:focus,
     padding: 30px 14px;
   }
 
-  .caja-demo {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 
   .titulo-login {
     font-size: 26px;

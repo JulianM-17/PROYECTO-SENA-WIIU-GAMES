@@ -200,57 +200,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const correoNorm = correo.toLowerCase().trim();
       const destinoSolicitado = new URLSearchParams(window.location.search).get("returnTo");
 
-      const USUARIOS_SISTEMA = [
-        {
-          correo: "admin123@gmail.com",
-          contrasena: "Admin123",
-          nombre: "Andres Torres",
-          rol: "Administrador",
-          id: 3,
-          ruta: "Administrador/index.html"
-        },
-        {
-          correo: "trabajador@gmail.com",
-          contrasena: "Trabajador123",
-          nombre: "Sofia Martinez",
-          rol: "Trabajador",
-          id: 5,
-          ruta: "Empleado/index.html"
-        },
-        {
-          correo: "trabajador2@gmail.com",
-          contrasena: "Trabajador123",
-          nombre: "Mateo Rios",
-          rol: "Trabajador",
-          id: 6,
-          ruta: "Empleado/index.html"
-        },
-        {
-          correo: "cliente@gmail.com",
-          contrasena: "Cliente123",
-          nombre: "Carlos Ramirez",
-          rol: "Cliente",
-          id: 1,
-          ruta: "panel_usuario.html"
-        },
-        {
-          correo: "cliente2@gmail.com",
-          contrasena: "Cliente123",
-          nombre: "Laura Gomez",
-          rol: "Cliente",
-          id: 2,
-          ruta: "panel_usuario.html"
-        },
-        {
-          correo: "proveedor@gmail.com",
-          contrasena: "Proveedor123",
-          nombre: "Distribuciones Tech",
-          rol: "Proveedor",
-          id: 4,
-          ruta: "panel_usuario.html"
-        }
-      ];
-
       function resolverRutaPorRol(rol, returnTo) {
         const r = (rol || "").trim().toLowerCase();
         if (returnTo === "Catalog.html") {
@@ -351,15 +300,6 @@ document.addEventListener("DOMContentLoaded", () => {
           guardarSesionYRedirigir(usuario, data.sessionToken, destinoSolicitado, data.redirectTo);
         })
         .catch((error) => {
-          const usuarioLocal = USUARIOS_SISTEMA.find(
-            u => u.correo.toLowerCase() === correoNorm && u.contrasena === contrasena
-          );
-
-          if (usuarioLocal) {
-            guardarSesionYRedirigir(usuarioLocal, null, destinoSolicitado, usuarioLocal.ruta);
-            return;
-          }
-
           setEstadoCargando(false);
           mostrarErrorCampo(
             inputContrasena,

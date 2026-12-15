@@ -156,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const unitReference = String(
         product.unitReference ||
           `${product.orderNumber}-U${product.detailId}`,
-      ).replace(/^DEMO-/i, "");
+      );
       const remainingDays =
         product.warrantyDaysRemaining == null
           ? null

@@ -51,14 +51,19 @@
     if (!isSessionActive()) return [];
     try {
       const storageKey = getStorageKey();
-      let cart = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      const activeCartRaw = localStorage.getItem(storageKey);
+      let cart = JSON.parse(activeCartRaw || "[]");
       if (!Array.isArray(cart)) cart = [];
 
       if (storageKey !== LEGACY_STORAGE_KEY) {
         const legacyCart = JSON.parse(
           localStorage.getItem(LEGACY_STORAGE_KEY) || "[]",
         );
-        if (Array.isArray(legacyCart) && legacyCart.length && cart.length === 0) {
+        if (
+          activeCartRaw === null &&
+          Array.isArray(legacyCart) &&
+          legacyCart.length
+        ) {
           cart = legacyCart;
           localStorage.setItem(storageKey, JSON.stringify(cart));
           localStorage.removeItem(LEGACY_STORAGE_KEY);
@@ -203,7 +208,13 @@
   }
 
   function clear() {
-    write([]);
+    if (!isSessionActive()) return;
+    localStorage.setItem(getStorageKey(), "[]");
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    localStorage.removeItem("wiiu_active_discount");
+    updateCount([]);
+    window.dispatchEvent(new CustomEvent("wiiu-cart-change", { detail: [] }));
+    void syncServer([]);
   }
 
   async function loadServerCart() {

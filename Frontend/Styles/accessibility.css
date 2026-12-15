@@ -581,7 +581,7 @@ body.a11y-mode-high-contrast div:not(.tag):not(.zip-brand):not(.insignia-descuen
 }
 
 /* Enlaces */
-body.a11y-mode-high-contrast a:not(#a11y-trigger-btn):not(#a11y-menu a):not(.btn-iniciar):not(.btn-registrar):not(.boton-submit):not(.btn-accion):not(.btn-agendar):not(.btn-añadir):not(.buy):not(.save):not(.btn-demo):not(.btn-pago-amarillo):not(.btn-pago-naranja):not(.btn-pago-blanco):not(.btn-primario):not(.btn-secundario):not(.btn-primary):not(.btn-secondary):not(.boton-enviar):not(.btn-modal-aceptar):not(.btn-modal-cancelar):not(.btn-agendar-porque):not(.btn-reservar):not(.hero-btn):not(.btn):not(.avatar-sesion):not(.enlace-olvido) {
+body.a11y-mode-high-contrast a:not(#a11y-trigger-btn):not(#a11y-menu a):not(.btn-iniciar):not(.btn-registrar):not(.boton-submit):not(.btn-accion):not(.btn-agendar):not(.btn-añadir):not(.buy):not(.save):not(.btn-pago-amarillo):not(.btn-pago-naranja):not(.btn-pago-blanco):not(.btn-primario):not(.btn-secundario):not(.btn-primary):not(.btn-secondary):not(.boton-enviar):not(.btn-modal-aceptar):not(.btn-modal-cancelar):not(.btn-agendar-porque):not(.btn-reservar):not(.hero-btn):not(.btn):not(.avatar-sesion):not(.enlace-olvido) {
   color: #ffff00 !important;
   text-decoration: underline !important;
 }
@@ -599,7 +599,6 @@ body.a11y-mode-high-contrast .btn-reservar,
 body.a11y-mode-high-contrast .btn-iniciar,
 body.a11y-mode-high-contrast .btn-registrar,
 body.a11y-mode-high-contrast .btn-añadir,
-body.a11y-mode-high-contrast .btn-demo,
 body.a11y-mode-high-contrast .btn-social,
 body.a11y-mode-high-contrast .btn-google,
 body.a11y-mode-high-contrast .btn-guardar,
@@ -621,8 +620,7 @@ body.a11y-mode-high-contrast .btn-secondary {
 
 body.a11y-mode-high-contrast button:not(#a11y-trigger-btn):not(#a11y-menu *) *,
 body.a11y-mode-high-contrast .boton-submit *,
-body.a11y-mode-high-contrast .btn-iniciar *,
-body.a11y-mode-high-contrast .btn-demo * {
+body.a11y-mode-high-contrast .btn-iniciar * {
   color: #ffff00 !important;
 }
 
@@ -634,7 +632,6 @@ body.a11y-mode-high-contrast .btn-reservar:hover,
 body.a11y-mode-high-contrast .btn-iniciar:hover,
 body.a11y-mode-high-contrast .btn-registrar:hover,
 body.a11y-mode-high-contrast .btn-añadir:hover,
-body.a11y-mode-high-contrast .btn-demo:hover,
 body.a11y-mode-high-contrast .buy:hover,
 body.a11y-mode-high-contrast .save:hover,
 body.a11y-mode-high-contrast .btn-primary:hover {
@@ -645,8 +642,7 @@ body.a11y-mode-high-contrast .btn-primary:hover {
 
 body.a11y-mode-high-contrast button:hover:not(#a11y-trigger-btn):not(#a11y-menu *) *,
 body.a11y-mode-high-contrast .boton-submit:hover *,
-body.a11y-mode-high-contrast .btn-iniciar:hover *,
-body.a11y-mode-high-contrast .btn-demo:hover * {
+body.a11y-mode-high-contrast .btn-iniciar:hover * {
   color: #000000 !important;
 }
 
@@ -810,7 +806,7 @@ body.a11y-mode-dark-mode .precio-anterior {
   color: #64748b !important;
 }
 
-body.a11y-mode-dark-mode a:not(#a11y-menu *):not(#a11y-trigger-btn *):not(.btn-iniciar):not(.btn-registrar):not(.btn-accion):not(.btn-principal):not(.btn-añadir):not(.enlace-ver-todos):not(.btn-agendar-porque):not(.btn-agendar):not(.btn-pago-amarillo):not(.btn-pago-naranja):not(.btn-pago-blanco):not(.btn-primario):not(.btn-secundario):not(.buy):not(.save):not(.btn-primary):not(.btn-secondary):not(.btn-demo):not(.boton-submit):not(.boton-enviar):not(.btn-modal-aceptar):not(.btn-modal-cancelar):not(.btn-reservar):not(.hero-btn):not(.hero-btn-primary):not(.hero-btn-secondary):not(.redes-footer a):not(.redes-footer a *) {
+body.a11y-mode-dark-mode a:not(#a11y-menu *):not(#a11y-trigger-btn *):not(.btn-iniciar):not(.btn-registrar):not(.btn-accion):not(.btn-principal):not(.btn-añadir):not(.enlace-ver-todos):not(.btn-agendar-porque):not(.btn-agendar):not(.btn-pago-amarillo):not(.btn-pago-naranja):not(.btn-pago-blanco):not(.btn-primario):not(.btn-secundario):not(.buy):not(.save):not(.btn-primary):not(.btn-secondary):not(.boton-submit):not(.boton-enviar):not(.btn-modal-aceptar):not(.btn-modal-cancelar):not(.btn-reservar):not(.hero-btn):not(.hero-btn-primary):not(.hero-btn-secondary):not(.redes-footer a):not(.redes-footer a *) {
   color: #f5c842;
 }
 
@@ -1832,18 +1828,6 @@ body.a11y-mode-dark-mode .marca-casilla::after {
   border-color: #080f20 !important;
 }
 
-/* Botones demo en Login */
-body.a11y-mode-dark-mode .btn-demo {
-  background: #0e1834 !important;
-  border: 1px solid #1a2c5b !important;
-  color: #f8fafc !important;
-}
-
-body.a11y-mode-dark-mode .btn-demo:hover {
-  background: #132247 !important;
-  border-color: #f5c842 !important;
-  color: #f5c842 !important;
-}
 
 /* Servicios: botón reservar al hover y checks de beneficios */
 body.a11y-mode-dark-mode .btn-reservar:hover {
